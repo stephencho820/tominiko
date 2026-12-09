@@ -89,7 +89,7 @@ async function sendGmail(to: string[], subject: string, body: string) {
 }
 
 /**
- * Sends a full order receipt to admin-role users only.
+ * Sends a full order receipt to admin-role users and configured notification recipients.
  * Reads the committed order and order_items with the server-side service client,
  * avoiding customer-controlled prices or an untrusted checkout payload.
  *
@@ -122,10 +122,17 @@ export async function notifyAdminsOfNewOrder(order: { id: string }) {
 
     const { data: admins, error } = await supabase.from("profiles").select("id").eq("role", "admin");
     if (error) throw new Error("Could not load admin email recipients");
-    const recipients = [...new Set((await Promise.all((admins ?? []).map(async (admin) => {
+    const adminRecipients = (await Promise.all((admins ?? []).map(async (admin) => {
       const { data } = await supabase.auth.admin.getUserById(admin.id);
       return data.user?.email?.trim().toLowerCase();
-    }))).filter((email): email is string => Boolean(email)))];
+    }))).filter((email): email is string => Boolean(email));
+    const { data: additionalRecipients, error: recipientError } = await supabase
+      .from("order_notification_recipients").select("email");
+    if (recipientError) console.warn("Could not load additional order notification recipients");
+    const recipients = [...new Set([
+      ...adminRecipients,
+      ...(additionalRecipients ?? []).map((row) => String(row.email).trim().toLowerCase()),
+    ].filter((email) => /^[A-Za-z0-9._%+!-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)))];
     if (!recipients.length) { console.warn("No admin email recipients configured"); return; }
 
     const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://tominiko-tominiko.vercel.app";
