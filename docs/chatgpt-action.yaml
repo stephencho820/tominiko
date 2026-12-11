@@ -1,0 +1,32 @@
+openapi: 3.1.0
+info:
+  title: Casa di Stefano coffee catalog
+  version: 1.0.0
+servers:
+  - url: https://tominiko-tominiko.vercel.app
+paths:
+  /api/coffee/catalog:
+    get:
+      operationId: searchCoffee
+      description: Search live online coffee inventory and return product links, options, prices and availability.
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: Catalog results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '503':
+          description: Catalog temporarily unavailable
