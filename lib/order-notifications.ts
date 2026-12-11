@@ -54,7 +54,7 @@ function connectGmail(): Promise<Connection> {
 
 async function expect(reply: Promise<Reply>, code: number) {
   const response = await reply;
-  if (response.code !== code) throw new Error(`SMTP expected ${code}, got ${response.code}: ${response.message.slice(0, 250)}`);
+  if (response.code !== code) throw new Error(`SMTP expected ${code}, got ${response.code}`);
 }
 
 async function sendGmail(to: string[], subject: string, body: string) {
@@ -70,12 +70,18 @@ async function sendGmail(to: string[], subject: string, body: string) {
     await expect(conn.send("EHLO casa-di-stefano.com"), 250);
     await expect(conn.send("AUTH PLAIN " + Buffer.from("\0" + username + "\0" + password).toString("base64")), 235);
     await expect(conn.send("MAIL FROM:<" + username + ">"), 250);
-    for (const address of to) await expect(conn.send("RCPT TO:<" + address + ">"), 250);
+    const accepted: string[] = [];
+    for (const address of to) {
+      const reply = await conn.send("RCPT TO:<" + address + ">");
+      if ([250, 251, 252].includes(reply.code)) accepted.push(address);
+      else console.warn("Order email recipient rejected: SMTP", reply.code);
+    }
+    if (!accepted.length) throw new Error("All order email recipients rejected");
     await expect(conn.send("DATA"), 354);
     const safeBody = body.replace(/\r?\n/g, "\r\n").replace(/(^|\r\n)\./g, "$1..");
     const message = [
       "From: CASA DI STEFANO <" + username + ">",
-      "To: " + to.join(", "),
+      "To: " + accepted.join(", "),
       "Subject: =?UTF-8?B?" + Buffer.from(subject, "utf8").toString("base64") + "?=",
       "MIME-Version: 1.0",
       "Content-Type: text/plain; charset=UTF-8",
@@ -84,6 +90,7 @@ async function sendGmail(to: string[], subject: string, body: string) {
       Buffer.from(safeBody, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n").trimEnd(),
     ].join("\r\n");
     await expect(conn.send(message + "\r\n."), 250);
+    console.info("Order email accepted by SMTP:", accepted.length, "of", to.length, "recipients");
     await conn.send("QUIT");
   } finally { conn.close(); }
 }
