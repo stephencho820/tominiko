@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { BUSINESS_INFO } from "@/lib/site";
+import { ChristmasWrappingPopup } from "@/components/ChristmasWrappingPopup";
 import { Header } from "@/components/Header";
 
 export function SiteChrome({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
@@ -13,13 +14,13 @@ export function SiteChrome({ children, footer }: { children: React.ReactNode; fo
   }
   const kiosk = pathname === "/tasting-room/qr" || pathname.startsWith("/tasting-room/order/");
   if (kiosk) {
-    return <div className="min-h-screen bg-[var(--ivory)]">
+    return <><ChristmasWrappingPopup key="christmas" /><div className="min-h-screen bg-[var(--ivory)]">
       <div className="border-b border-[var(--line)] px-5 py-5 text-center">
         <p className="text-[13px] font-bold tracking-[.18em] text-[var(--ink)]">CASA DI STEFANO</p>
         <p className="mt-2 text-[10px] tracking-[.2em] text-[var(--muted)]">TASTING ROOM · SELF PICK-UP</p>
       </div>
       <div className="site-shell">{children}</div>
-    </div>;
+    </div></>;
   }
   const showChat = pathname === "/" || pathname === "/shop" || pathname.startsWith("/shop/");
   const chat = showChat && (
@@ -35,7 +36,7 @@ export function SiteChrome({ children, footer }: { children: React.ReactNode; fo
     </a>
   );
   if (pathname === "/") {
-    return <div className="home-chrome"><Header />{children}{chat}</div>;
+    return <><ChristmasWrappingPopup key="christmas" /><div className="home-chrome"><Header />{children}{chat}</div></>;
   }
-  return <><Header /><div className="site-shell">{children}</div>{footer}{chat}</>;
+  return <><ChristmasWrappingPopup key="christmas" /><Header /><div className="site-shell">{children}</div>{footer}{chat}</>;
 }
