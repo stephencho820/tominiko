@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -90,6 +91,14 @@ export function ChristmasWrappingPopup() {
           ))}
         </fieldset>
       </div>
+      <Image
+        src="/images/christmas-wrapping-2026.webp"
+        alt=""
+        width={768}
+        height={256}
+        sizes="(max-width: 432px) calc(100vw - 32px), 400px"
+        className="block h-auto w-full border-t border-[#e4dbcc]"
+      />
     </dialog>
   );
 }
