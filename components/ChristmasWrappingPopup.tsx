@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 const storageKey = "casa-christmas-wrapping-2026";
+const campaignStart = Date.parse("2026-12-13T00:00:00+09:00");
 const campaignEnd = Date.parse("2026-12-26T00:00:00+09:00");
 
 export function ChristmasWrappingPopup() {
@@ -11,7 +12,8 @@ export function ChristmasWrappingPopup() {
 
   useEffect(() => {
     const element = dialog.current;
-    if (!element || element.open || Date.now() >= campaignEnd) return;
+    const now = Date.now();
+    if (!element || element.open || now < campaignStart || now >= campaignEnd) return;
     try {
       if (sessionStorage.getItem(storageKey)) return;
     } catch {
@@ -51,7 +53,7 @@ export function ChristmasWrappingPopup() {
           크리스마스 포장 안내
         </h2>
         <p id="christmas-wrapping-description" className="mt-4 text-sm leading-7 text-[#49534a]">
-          12월 25일까지 주문하신 커피는<br />
+          12월 13일부터 25일까지 주문하신 커피는<br />
           크리스마스 포장으로 정성껏 준비해 보내드려요.
         </p>
         <Link
