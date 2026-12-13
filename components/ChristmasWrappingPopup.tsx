@@ -50,7 +50,7 @@ export function ChristmasWrappingPopup() {
       aria-labelledby="christmas-wrapping-title"
       aria-describedby="christmas-wrapping-description"
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[25rem] overflow-auto rounded-2xl border border-[#d9c9af] bg-[#faf4e9] p-0 text-[#29382c] shadow-xl backdrop:bg-black/45"
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[25rem] overflow-auto rounded-2xl border border-[#d9c9af] bg-[linear-gradient(180deg,#faf0df,#fedfbc_80%)] p-0 text-[#29382c] shadow-xl backdrop:bg-black/45"
     >
       <div className="relative px-5 pb-3 pt-9 text-center sm:px-8">
         <button
@@ -91,14 +91,20 @@ export function ChristmasWrappingPopup() {
           ))}
         </fieldset>
       </div>
-      <Image
-        src="/images/christmas-wrapping-2026.webp"
-        alt=""
-        width={768}
-        height={256}
-        sizes="(max-width: 432px) calc(100vw - 32px), 400px"
-        className="block h-auto w-full border-t border-[#e4dbcc]"
-      />
+      <div className="relative">
+        <Image
+          src="/images/christmas-wrapping-2026.webp"
+          alt=""
+          width={768}
+          height={256}
+          sizes="(max-width: 432px) calc(100vw - 32px), 400px"
+          className="block h-auto w-full"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-[#fedfbc] to-transparent"
+        />
+      </div>
     </dialog>
   );
 }
