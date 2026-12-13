@@ -1,4 +1,4 @@
-import { normalizeGrind, isSize } from "@/lib/product-contract";
+import { normalizeGrind, isSize, isCoffeeBagFlavor } from "@/lib/product-contract";
 import { normalizeProductSize, productVariants } from "@/lib/products";
 import type { CartItem, Product, Weight } from "@/types";
 
@@ -25,7 +25,7 @@ export function cartItemRegularPrice(item: Pick<CartItem, "product" | "variantId
   return variant?.price ?? item.unitPrice;
 }
 
-export function maxCartQuantity(item: Pick<CartItem, "product" | "variantId" | "weight" | "grind">, items: CartItem[] = []) {
+export function maxCartQuantity(item: Pick<CartItem, "product" | "variantId" | "weight" | "grind" | "coffeeBagFlavor">, items: CartItem[] = []) {
   const variant = productVariants(item.product).find((value) => value.id === item.variantId || (normalizeProductSize(value.size) === normalizeProductSize(item.weight)));
   const used = items.filter((v) => v.product.id === item.product.id && normalizeProductSize(v.weight) === variant?.size && cartItemKey(v) !== cartItemKey(item)).reduce((sum, v) => sum + v.quantity, 0);
   return Math.max(0, Math.min(20, Number(variant?.stock) || 0) - used);
@@ -33,8 +33,8 @@ export function maxCartQuantity(item: Pick<CartItem, "product" | "variantId" | "
 
 /** A stable identity for a product option. This deliberately includes both the
  * product and variant so future sizes/grinds remain separate cart lines. */
-export function cartItemKey(item: Pick<CartItem, "product" | "variantId" | "weight" | "grind">) {
-  return [item.product.id, item.variantId || item.weight, item.grind].join("::");
+export function cartItemKey(item: Pick<CartItem, "product" | "variantId" | "weight" | "grind" | "coffeeBagFlavor">) {
+  return [item.product.id, item.variantId || item.weight, item.grind, item.coffeeBagFlavor].join("::");
 }
 
 export function sanitizeCart(value: unknown): CartItem[] {
@@ -52,7 +52,7 @@ export function sanitizeCart(value: unknown): CartItem[] {
     if (!variant) return [];
     const quantity = Math.min(20, Number(variant.stock), Math.max(1, Number(item.quantity)));
     if (!Number.isInteger(quantity) || quantity < 1 || !variant.available) return [];
-    return [{ product: item.product, variantId: variant.id, weight: variant.size, grind, quantity, unitPrice: variant.salePrice ?? variant.price }];
+    return [{ product: item.product, variantId: variant.id, weight: variant.size, grind, coffeeBagFlavor: item.product.product_format === "coffee_bag" && isCoffeeBagFlavor(item.coffeeBagFlavor) ? item.coffeeBagFlavor : undefined, quantity, unitPrice: variant.salePrice ?? variant.price }];
   });
   const accepted: CartItem[] = [];
   for (const item of result) {
@@ -90,7 +90,7 @@ export function addCartItem(items: CartItem[], item: CartItem): CartItem[] {
     : [...items, safeItem]);
 }
 
-export function updateCartOptions(items: CartItem[], index: number, options: Partial<Pick<CartItem, "variantId" | "weight" | "grind">>): CartItem[] {
+export function updateCartOptions(items: CartItem[], index: number, options: Partial<Pick<CartItem, "variantId" | "weight" | "grind" | "coffeeBagFlavor">>): CartItem[] {
   const item = items[index];
   if (!item) return items;
   const variant = productVariants(item.product).find((value) => value.id === options.variantId)
@@ -102,6 +102,6 @@ export function updateCartOptions(items: CartItem[], index: number, options: Par
     .reduce((sum, value) => sum + value.quantity, 0);
   const quantity = Math.min(item.quantity, 20 - used, variant.stock - used);
   if (quantity < 1) return items;
-  const updated = { ...item, variantId: variant.id, weight: variant.size, grind, quantity, unitPrice: variant.salePrice ?? variant.price };
+  const updated = { ...item, variantId: variant.id, weight: variant.size, grind, coffeeBagFlavor: options.coffeeBagFlavor ?? item.coffeeBagFlavor, quantity, unitPrice: variant.salePrice ?? variant.price };
   return sanitizeCart(items.map((value, i) => i === index ? updated : value));
 }

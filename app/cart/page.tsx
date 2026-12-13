@@ -10,6 +10,8 @@ import { useEffect, useState } from "react";
 
 const money = (value: number) => `₩${value.toLocaleString("ko-KR")}`;
 
+import { COFFEE_BAG_FLAVORS, isCoffeeBagFlavor } from "@/lib/product-contract";
+
 export default function CartPage() {
   const { cartItems: items, cartSubtotal: total, cartCount: itemCount, removeFromCart, updateQuantity, updateOptions, cartReady, refreshError, refreshCart } = useCart();
   const [settingsReady, setSettingsReady] = useState(false);
@@ -50,6 +52,7 @@ export default function CartPage() {
                   </div>
                   <div className="cart-options">
                     <label><span><span className="lang-ko">옵션</span><span className="lang-en">Variant</span></span><select value={item.variantId} onChange={(event) => updateOptions(index, { variantId: event.target.value })}>{productVariants(item.product).map((variant) => <option disabled={!variant.available || variant.stock < 1} key={variant.id} value={variant.id}>{variant.size}{variant.stock < 1 ? " · Sold out" : ""}</option>)}</select></label>
+                    {item.product.product_format === "coffee_bag" && <label>맛<select value={item.coffeeBagFlavor ?? ""} onChange={(event) => { const value = event.target.value; if (isCoffeeBagFlavor(value)) updateOptions(index, { coffeeBagFlavor: value }); }}><option value="" disabled>맛 선택</option>{COFFEE_BAG_FLAVORS.map((flavor) => <option key={flavor}>{flavor}</option>)}</select></label>}
                     {item.product.product_format !== "coffee_bag" && <label>Grind<select value={item.grind} onChange={(event) => updateOptions(index, { grind: event.target.value as typeof item.grind })}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{grindLabel(value)}</option>)}</select></label>}
                   </div>
                   <div className="cart-item-footer">

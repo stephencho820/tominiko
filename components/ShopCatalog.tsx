@@ -1,5 +1,6 @@
 "use client";
 
+import { COFFEE_BAG_FLAVORS, isCoffeeBagFlavor, type CoffeeBagFlavor } from "@/lib/product-contract";
 import Link from "next/link";
 import { Grid2X2, List, Rows3, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,6 +34,7 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
   const variants = useMemo(() => productVariants(product), [product]);
   const sizes = [...new Set(variants.map((item) => item.size))];
   const [size, setSize] = useState<string>(() => defaultProductVariant(product)?.size ?? "");
+  const [coffeeBagFlavor, setCoffeeBagFlavor] = useState<CoffeeBagFlavor>();
   const [grind, setGrind] = useState<Grind>("Whole Bean");
   const variant = variants.find((item) => item.size === size);
   const pricing = productPricing(product, size, variant);
@@ -61,8 +63,8 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
   const addProduct = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    if (!variant) return;
-    const didAdd = addToCart({ product, variantId: variant.id, weight: variant.size, grind: product.product_format === "coffee_bag" ? "Filter" : grind, quantity: 1, unitPrice: salePrice });
+    if (!variant || (isCoffeeBag && !coffeeBagFlavor)) return;
+    const didAdd = addToCart({ product, variantId: variant.id, weight: variant.size, grind: product.product_format === "coffee_bag" ? "Filter" : grind, coffeeBagFlavor, quantity: 1, unitPrice: salePrice });
     if (!didAdd) return;
     setAdded(true);
     if (timer.current) clearTimeout(timer.current);
@@ -84,11 +86,11 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
       <div className={`catalog-options${isCoffeeBag ? " catalog-options--coffee-bag" : ""}`} aria-label={`${product.name} options`}>
         <select aria-label={isCoffeeBag ? "커피백 구성" : "Size"} value={size} onChange={(event) => chooseSize(event.target.value)}>{sizes.map((value) => <option key={value} value={value}>{value}</option>)}</select>
         {isCoffeeBag
-          ? <span className="catalog-bag-info" aria-label="커피백 이용 안내">분쇄 선택 없이 간편하게</span>
+          ? <select aria-label="커피백 맛" value={coffeeBagFlavor ?? ""} onChange={(event) => { const value = event.target.value; setCoffeeBagFlavor(isCoffeeBagFlavor(value) ? value : undefined); setAdded(false); }}><option value="">맛 선택</option>{COFFEE_BAG_FLAVORS.map((flavor) => <option key={flavor}>{flavor}</option>)}</select>
           : <select aria-label="Grind" value={grind} onChange={(event) => setGrind(event.target.value as Grind)}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{value}</option>)}</select>}
       </div>
       <div className="catalog-buy"><strong className="catalog-price">{salePrice < regularPrice && <del>₩{regularPrice.toLocaleString("ko-KR")}</del>}<span>₩{salePrice.toLocaleString("ko-KR")}</span></strong>
-        <button type="button" onClick={addProduct} disabled={!variant?.available || variant.stock < 1} aria-live="polite" className={added ? "cart-added" : ""}><ShoppingBag size={15} />{variant?.available && variant.stock > 0 ? added ? "✓ 담았어요" : "장바구니 추가" : "SOLD OUT"}</button>
+        <button type="button" onClick={addProduct} disabled={!variant?.available || variant.stock < 1 || (isCoffeeBag && !coffeeBagFlavor)} aria-live="polite" className={added ? "cart-added" : ""}><ShoppingBag size={15} />{variant?.available && variant.stock > 0 ? added ? "✓ 담았어요" : isCoffeeBag && !coffeeBagFlavor ? "맛을 선택해 주세요" : "장바구니 추가" : "SOLD OUT"}</button>
       </div>
     </div>
   </article>;

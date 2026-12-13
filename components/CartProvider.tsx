@@ -17,7 +17,7 @@ type CartContext = {
   addToCart: (item: CartItem) => boolean;
   removeFromCart: (itemKey: string) => void;
   updateQuantity: (itemKey: string, quantity: number) => void;
-  updateOptions: (index: number, options: Partial<Pick<CartItem, "variantId" | "weight" | "grind">>) => void;
+  updateOptions: (index: number, options: Partial<Pick<CartItem, "variantId" | "weight" | "grind" | "coffeeBagFlavor">>) => void;
   clearCart: () => void;
   cartCount: number;
   cartNotice: string;
@@ -140,7 +140,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const update = useCallback((index: number, quantity: number) => setCartItems((current) => sanitizeCart(current.map((item, itemIndex) => itemIndex === index
     ? { ...item, quantity: Math.min(maxCartQuantity(item, current), Math.max(1, Math.trunc(quantity))) }
     : item))), [setCartItems]);
-  const updateOptions = useCallback((index: number, options: Partial<Pick<CartItem, "variantId" | "weight" | "grind">>) => {
+  const updateOptions = useCallback((index: number, options: Partial<Pick<CartItem, "variantId" | "weight" | "grind" | "coffeeBagFlavor">>) => {
     setCartItems((current) => updateCartOptions(current, index, options));
   }, [setCartItems]);
   const clear = useCallback(() => setCartItems([]), [setCartItems]);

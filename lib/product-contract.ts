@@ -2,6 +2,11 @@ import type { Grind, ProductVariant, Weight } from "@/types";
 
 export const PRODUCT_SIZES = ["150g", "400g"] as const;
 export const COFFEE_BAG_SIZES = ["1개입", "5개입", "10개입"] as const;
+export const COFFEE_BAG_FLAVORS = ["산미 있는 맛", "고소한 맛", "디카페인"] as const;
+export type CoffeeBagFlavor = typeof COFFEE_BAG_FLAVORS[number];
+export function isCoffeeBagFlavor(value: unknown): value is CoffeeBagFlavor {
+  return COFFEE_BAG_FLAVORS.some((flavor) => flavor === value);
+}
 export const BUNDLE_SIZES = ["1세트"] as const;
 export type ProductFormat = "beans" | "coffee_bag" | "bundle";
 export const STANDARD_GRINDS = ["Whole Bean", "Filter", "Espresso"] as const;

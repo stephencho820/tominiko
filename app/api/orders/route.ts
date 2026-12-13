@@ -1,4 +1,4 @@
-import { isSize, normalizeGrind, validVariantId } from "@/lib/product-contract";
+import { COFFEE_BAG_SIZES, isCoffeeBagFlavor, isSize, normalizeGrind, validVariantId } from "@/lib/product-contract";
 import { hasMemberFreeShipping } from "@/lib/membership";
 import { getMemberStatus } from "@/lib/member-status";
 import { NextResponse } from "next/server";
@@ -8,7 +8,7 @@ import { hasSupabaseEnv } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
-type OrderItemInput = { product?: { id?: unknown }; variantId?: unknown; weight?: unknown; grind?: unknown; quantity?: unknown };
+type OrderItemInput = { product?: { id?: unknown }; variantId?: unknown; weight?: unknown; grind?: unknown; coffeeBagFlavor?: unknown; quantity?: unknown };
 type OrderInput = {
   customerName?: unknown; email?: unknown; phone?: unknown; fulfillmentType?: unknown;
   zonecode?: unknown; roadAddress?: unknown; jibunAddress?: unknown; detailAddress?: unknown; buildingName?: unknown; bname?: unknown;
@@ -41,6 +41,10 @@ export async function POST(request: Request) {
     quantities.set(productId + "::" + text(item.variantId), (quantities.get(productId + "::" + text(item.variantId)) ?? 0) + Number(item.quantity));
   }
 
+  if (items.some((item) => item && COFFEE_BAG_SIZES.some((size) => size === item.weight) && !isCoffeeBagFlavor(item.coffeeBagFlavor))) {
+    return NextResponse.json({ error: "커피백 맛을 선택해 주세요." }, { status: 400 });
+  }
+
   if (!text(body.customerName, 100) || (email && !/^\S+@\S+\.\S+$/.test(email)) || !/^01[016789]-?\d{3,4}-?\d{4}$/.test(text(body.phone, 30)) ||
       !["shipping", "local_delivery", "pickup"].includes(fulfillmentType) || !items.length || items.length > 20 || invalidItem ||
       [...quantities.values()].some((quantity) => quantity > 20) || !uuidPattern.test(idempotencyKey) ||
@@ -68,7 +72,7 @@ export async function POST(request: Request) {
     p_road_address: text(body.roadAddress, 300) || null, p_jibun_address: text(body.jibunAddress, 300) || null,
     p_detail_address: text(body.detailAddress, 300) || null, p_building_name: text(body.buildingName, 200) || null,
     p_bname: text(body.bname, 100) || null, p_memo_type: fulfillmentType === "pickup" ? null : text(body.memoType, 100) || null, p_memo_text: fulfillmentType === "pickup" ? null : text(body.memoText, 500) || null,
-    p_items: items.map((item) => ({ product_id: text(item.product?.id), variant_id: text(item.variantId), weight: text(item.weight), grind: normalizeGrind(item.grind), quantity: Number(item.quantity) })),
+    p_items: items.map((item) => ({ product_id: text(item.product?.id), variant_id: text(item.variantId), weight: text(item.weight), grind: normalizeGrind(item.grind), coffee_bag_flavor: isCoffeeBagFlavor(item.coffeeBagFlavor) ? item.coffeeBagFlavor : undefined, quantity: Number(item.quantity) })),
   });
 
   if (error || !data?.[0]) {
