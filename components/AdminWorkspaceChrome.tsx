@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 const primary = [
+  { href: "/admin/barista", label: "AI 바리스타", icon: Coffee },
   { href: "/admin", label: "대시보드", icon: LayoutDashboard },
   { href: "/admin/orders", label: "온라인 주문", icon: ShoppingBag },
   { href: "/admin/products", label: "상품 관리", icon: Package },

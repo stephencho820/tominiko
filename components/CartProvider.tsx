@@ -13,6 +13,7 @@ const cartKey = (userId: string | null) => `${CART_STORAGE_KEY}:${userId ?? "gue
 type CartContext = {
   items: CartItem[];
   cartItems: CartItem[];
+  addSelection: (selection: CartItem[]) => boolean;
   add: (item: CartItem) => boolean;
   addToCart: (item: CartItem) => boolean;
   removeFromCart: (itemKey: string) => void;
@@ -149,6 +150,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const cartSubtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const value = useMemo<CartContext>(() => ({
     items, cartItems: items,
+    addSelection: (selection: CartItem[]) => {
+      let next = itemsRef.current;
+      for (const item of selection) {
+        const updated = addCartItem(next,item);
+        const count = (list: CartItem[]) => list.reduce((sum,row)=>sum+row.quantity,0);
+        if (count(updated)!==count(next)+item.quantity) return false;
+        next = updated;
+      }
+      setCartItems(next);
+      return true;
+    },
     add, addToCart: add, remove, removeFromCart, update, updateQuantity, updateOptions, clear, clearCart: clear,
     cartCount, cartSubtotal, cartNotice, dismissCartNotice, total: cartSubtotal,
     cartReady: hasHydrated && !refreshing && !refreshError, refreshError, refreshCart,
