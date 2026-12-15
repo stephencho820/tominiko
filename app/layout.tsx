@@ -1,3 +1,4 @@
+import { CouponCapture } from "@/components/CouponCapture";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteChrome } from "@/components/SiteChrome";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <body>
       <CartProvider>
         <AnalyticsTracker />
+        <CouponCapture />
         <SiteChrome footer={<footer className="site-footer site-footer-complete">
           <div className="site-footer-brand">
             <p className="eyebrow">CASA DI STEFANO</p>
