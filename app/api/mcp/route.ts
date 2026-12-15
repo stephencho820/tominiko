@@ -19,9 +19,9 @@ function valid(name:string,a:Args){
  const allowed = name==="coffee_catalog"?["acidity","body","sweetness","decaf","maxKRW","format"]:name==="brew_recipe"?["slug"]:[];
  if(Object.keys(a).some(k=>!allowed.includes(k)))return false;
  if(name==="brew_recipe")return typeof a.slug==="string"&&a.slug.length>0&&a.slug.length<=150;
- for(const k of ["acidity","body","sweetness"])if(a[k]!==undefined&&(!Number.isInteger(a[k])||Number(a[k])<1||Number(a[k])>5))return false;
+ for(const k of ["acidity","body","sweetness"])if(a[k]!==undefined&&((typeof a[k]!=="number"||!Number.isInteger(a[k]))||Number(a[k])<1||Number(a[k])>5))return false;
  if(a.decaf!==undefined&&typeof a.decaf!=="boolean")return false;
- if(a.maxKRW!==undefined&&(!Number.isInteger(a.maxKRW)||Number(a.maxKRW)<0))return false;
+ if(a.maxKRW!==undefined&&((typeof a.maxKRW!=="number"||!Number.isInteger(a.maxKRW))||Number(a.maxKRW)<0))return false;
  if(a.format!==undefined&&!["beans","coffee_bag","bundle"].includes(String(a.format)))return false;
  return true;
 }
