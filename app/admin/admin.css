@@ -488,3 +488,62 @@
   .admin-product-photos-grid { grid-template-columns: 1fr; }
   .admin-product-photo-preview { max-height: 340px; }
 }
+
+
+/* Coupon management: compact overview and progressive disclosure. */
+.admin-console .admin-coupon-page { max-width: 1120px; }
+.admin-console .coupon-overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+.admin-console .coupon-metric { display:grid; gap:7px; padding:16px 19px; border:1px solid var(--admin-line); border-radius:12px; background:var(--admin-paper); }
+.admin-console .coupon-metric span { font-size:12px; font-weight:650; color:var(--admin-muted); }
+.admin-console .coupon-metric strong { font-size:24px; font-weight:750; letter-spacing:-.035em; line-height:1.25; }
+.admin-console .coupon-create { margin-bottom:18px; padding:18px 22px; }
+.admin-console .coupon-create > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; list-style:none; }
+.admin-console .coupon-create > summary::-webkit-details-marker { display:none; }
+.admin-console .coupon-create > summary h2,.admin-console .coupon-list-heading h2 { font-size:16px; font-weight:750; letter-spacing:-.02em; }
+.admin-console .coupon-create > summary p { color:var(--admin-muted); font-size:12px; margin:3px 0 0; }
+.admin-console .coupon-create[open] .coupon-create-trigger { display:none; }
+.admin-console .coupon-create[open] > summary::after { content:"접기 −"; font-size:12px; font-weight:650; color:var(--admin-muted); white-space:nowrap; }
+.admin-console .coupon-form { border-top:1px solid var(--admin-line); margin-top:18px; padding-top:18px; }
+.admin-console .coupon-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 20px; }
+.admin-console .coupon-fields label,.admin-console .coupon-item-actions > label { min-width:0; display:flex; flex-direction:column; gap:6px; color:#44546c; font-size:12px; font-weight:650; }
+.admin-console .coupon-fields input,.admin-console .coupon-fields select,.admin-console .coupon-item-actions input:not([type="hidden"]) { box-sizing:border-box; width:100%; min-width:0; min-height:42px; padding:9px 11px; }
+.admin-console .coupon-fields small,.admin-console .coupon-form-footer small { color:var(--admin-muted); font-size:11px; font-weight:400; }
+.admin-console .coupon-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:14px; margin:21px 0 0; border:1px solid var(--admin-line); border-radius:9px; background:#f8fafc; }
+.admin-console .coupon-options legend { padding:0 6px; font-weight:700; font-size:12px; color:#44546c; }
+.admin-console .coupon-options label { display:flex; align-items:center; gap:8px; min-height:32px; font-size:12px; cursor:pointer; }
+.admin-console .coupon-options input { width:16px; height:16px; accent-color:var(--admin-accent); flex:none; }
+.admin-console .coupon-form-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:20px; }
+.admin-console .coupon-list-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:1px solid var(--admin-line); padding-bottom:15px; }
+.admin-console .coupon-list-heading > span { color:var(--admin-muted); font-size:12px; }
+.admin-console .coupon-empty { padding:30px 12px; text-align:center; color:var(--admin-ink); font-weight:650; }
+.admin-console .coupon-empty p { margin-top:5px; color:var(--admin-muted); font-weight:400; font-size:12px; }
+.admin-console .coupon-item { display:grid; gap:13px; padding:19px 0; border-bottom:1px solid var(--admin-line); }
+.admin-console .coupon-item:last-child { border-bottom:0; padding-bottom:0; }
+.admin-console .coupon-item-top { display:flex; align-items:start; justify-content:space-between; gap:12px; }
+.admin-console .coupon-item-top > div { min-width:0; }
+.admin-console .coupon-item-top h3 { font-size:15px; font-weight:750; overflow-wrap:anywhere; }
+.admin-console .coupon-item-top code { font-size:12px; color:var(--admin-muted); overflow-wrap:anywhere; }
+.admin-console .coupon-status { flex:none; padding:4px 9px; border-radius:6px; background:#f1f5f9; color:#475569; font-size:11px; font-weight:650; }
+.admin-console .coupon-status.is-live { background:#e9f5ed; color:#23623b; }
+.admin-console .coupon-item-data { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.6fr); gap:12px; }
+.admin-console .coupon-item-data > div { display:grid; gap:4px; }
+.admin-console .coupon-item-data span { color:var(--admin-muted); font-size:11px; }
+.admin-console .coupon-item-data strong { font-size:13px; font-weight:700; overflow-wrap:anywhere; }
+.admin-console .coupon-conditions { font-size:12px; color:var(--admin-muted); }
+.admin-console .coupon-item-actions { display:flex; align-items:end; gap:10px; }
+.admin-console .coupon-item-actions > label { flex:1; }
+.admin-console .coupon-item-actions input:not([type="hidden"]) { font-size:12px; background:#f8fafc; }
+.admin-console .coupon-item-actions .admin-secondary-button { white-space:nowrap; }
+@media(max-width:600px) {
+ .admin-console .coupon-overview { gap:7px; }
+ .admin-console .coupon-metric { padding:12px 9px; }
+ .admin-console .coupon-metric span { font-size:10px; }
+ .admin-console .coupon-metric strong { font-size:20px; }
+ .admin-console .coupon-create { padding:15px; }
+ .admin-console .coupon-fields,.admin-console .coupon-options { grid-template-columns:minmax(0,1fr); gap:12px; }
+ .admin-console .coupon-item-data { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .admin-console .coupon-item-data > div:last-child { grid-column:1/-1; }
+ .admin-console .coupon-item-actions { flex-wrap:wrap; }
+ .admin-console .coupon-item-actions > label { flex-basis:100%; }
+ .admin-console .coupon-item-actions > form { margin-left:auto; }
+}
