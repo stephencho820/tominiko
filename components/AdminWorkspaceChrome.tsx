@@ -22,6 +22,7 @@ const tasting = [
   { href: "/admin/tasting-menu", label: "매장 메뉴", icon: Store },
 ];
 const secondary = [
+  { href: "/admin/coupons", label: "쿠폰 관리", icon: Crown },
   { href: "/admin/customers", label: "구매 고객", icon: Users },
   { href: "/admin/members", label: "회원 관리", icon: UserRound },
   { href: "/admin/vip", label: "등급 관리", icon: Crown },
