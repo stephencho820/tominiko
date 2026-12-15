@@ -13,7 +13,7 @@ type OrderInput = {
   customerName?: unknown; email?: unknown; phone?: unknown; fulfillmentType?: unknown;
   zonecode?: unknown; roadAddress?: unknown; jibunAddress?: unknown; detailAddress?: unknown; buildingName?: unknown; bname?: unknown;
   memoType?: unknown; memoText?: unknown;
-  items?: unknown; idempotencyKey?: unknown; accessToken?: unknown; paymentMethod?: unknown;
+  items?: unknown; idempotencyKey?: unknown; accessToken?: unknown; paymentMethod?: unknown; couponCode?: unknown; expectedAmount?: unknown;
 };
 
 const text = (value: unknown, maxLength = 500) => typeof value === "string" ? value.trim().slice(0, maxLength) : "";
@@ -133,6 +133,14 @@ export async function POST(request: Request) {
     finalTotal = Number(welcome[0].final_total);
   }
 
+  const couponCode = text(body.couponCode,40).toUpperCase();
+  if (couponCode) {
+    if (!/^[A-Z0-9_-]{3,40}$/.test(couponCode)) return NextResponse.json({error:"쿠폰 코드를 확인해 주세요."},{status:400});
+    const {data: discounted,error: couponError}=await supabase.rpc("apply_season_coupon",{p_order_id:order.order_id,p_token:guestTokenHash,p_code:couponCode});
+    if(couponError || discounted===null) return NextResponse.json({error:"쿠폰을 적용할 수 없습니다. 쿠폰 조건과 사용 한도를 확인해 주세요."},{status:409});
+    finalTotal=Number(discounted);
+    if(finalTotal!==body.expectedAmount) return NextResponse.json({error:"최종 금액이 변경되었습니다. 쿠폰을 다시 확인해 주세요."},{status:409});
+  }
   let newlyRegisteredBankOrder = false;
   if(manual){
     const {data:bank}=await supabase.from("manual_transfer_settings").select("id").eq("id",true).maybeSingle();
