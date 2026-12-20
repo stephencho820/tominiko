@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { giftPurposeLabel } from "@/lib/gift-packaging";
 import { ConfirmBankTransfer } from "@/components/ConfirmBankTransfer";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
   const supabase = await createClient(); const id = (await params).id;
   // Select only operational fields; never send payment keys or access token hashes to the UI.
   const [{ data: order }, { data: items }] = await Promise.all([
-    supabase.from("orders").select("id,order_number,created_at,customer_name,email,phone,delivery_method,order_source,table_label,recipient_name,recipient_phone,shipping_zonecode,shipping_road_address,shipping_jibun_address,shipping_detail_address,shipping_building_name,shipping_memo_type,shipping_memo_text,postal_code,address,address_detail,delivery_message,product_subtotal,discount_amount,shipping_fee,final_amount,subtotal,total,payment_status,payment_method,payment_approved_at,payment_failure_code,payment_failure_message,order_status").eq("id", id).single(),
+    supabase.from("orders").select("id,order_number,created_at,customer_name,email,phone,delivery_method,order_source,table_label,recipient_name,recipient_phone,shipping_zonecode,shipping_road_address,shipping_jibun_address,shipping_detail_address,shipping_building_name,shipping_memo_type,shipping_memo_text,postal_code,address,address_detail,delivery_message,gift_purpose,gift_label,gift_packaging_fee,product_subtotal,discount_amount,shipping_fee,final_amount,subtotal,total,payment_status,payment_method,payment_approved_at,payment_failure_code,payment_failure_message,order_status").eq("id", id).single(),
     supabase.from("order_items").select("id,product_name,weight,grind,selected_option,item_kind,quantity,subtotal").eq("order_id", id),
   ]);
   if (!order) notFound();
@@ -46,10 +47,12 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
         </>}
       </section>
       <section className="admin-panel"><div className="admin-section-heading"><div><p className="eyebrow">Items</p><h2>Prepare order</h2></div></div>
+        <p className="admin-note">구매 용도: <strong>{giftPurposeLabel(order.gift_purpose,order.gift_label)}</strong></p>
         <div className="admin-detail-items">{(items ?? []).map((item) => <div key={item.id}><span><strong>{item.product_name}</strong><small>{item.selected_option || `${item.weight} · ${item.grind}`} · Qty {item.quantity}</small></span><span>{money(item.subtotal)}</span></div>)}</div>
         <div className="admin-total"><span>상품금액</span><strong>{money(order.product_subtotal ?? order.subtotal)}</strong></div>
         <div className="admin-total"><span>할인</span><strong>{money(order.discount_amount ?? 0)}</strong></div>
         <div className="admin-total"><span>배송비</span><strong>{money(order.shipping_fee ?? 0)}</strong></div>
+        {(order.gift_purpose==="gift"||order.gift_purpose==="season")&&<div className="admin-total"><span>선물 포장비</span><strong>{order.gift_packaging_fee?money(order.gift_packaging_fee):"무료"}</strong></div>}
         <div className="admin-total"><span>최종 결제금액</span><strong>{money(order.final_amount ?? order.total)}</strong></div>
         <div className="admin-detail-actions"><OrderStatusSelect id={order.id} initial={order.order_status} deliveryMethod={order.delivery_method} paymentStatus={order.payment_status} /><OrderStatusSelect id={order.id} initial={order.order_status} deliveryMethod={order.delivery_method} paymentStatus={order.payment_status} mode="select" /></div>
       </section>

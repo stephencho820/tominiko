@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { giftPurposeLabel } from "@/lib/gift-packaging";
 import { createClient } from "@/lib/supabase/server";
 import { OrderStatusSelect } from "@/components/OrderStatusSelect";
 import { StatusBadge } from "@/components/AdminStatusBadge";
@@ -15,17 +16,19 @@ export default async function AdminOrders({
   const status = filter("status");
   const payment = filter("payment");
   const delivery = filter("delivery");
+  const gift = filter("gift");
   const search = filter("q").trim().slice(0, 200);
 
   const supabase = await createClient();
   const { data } = await supabase.from("orders")
-    .select("id,order_number,created_at,customer_name,email,phone,payment_status,payment_method,order_status,delivery_method,order_source,table_label,total,final_amount,order_items(id,product_name,weight,grind,selected_option,item_kind,quantity)")
+    .select("id,order_number,created_at,customer_name,email,phone,payment_status,payment_method,order_status,delivery_method,order_source,table_label,gift_purpose,gift_label,gift_packaging_fee,total,final_amount,order_items(id,product_name,weight,grind,selected_option,item_kind,quantity)")
     .order("created_at", { ascending: false });
 
   const orders = ((data ?? []) as unknown as Order[]).filter((order) =>
     (!status || order.order_status === status)
     && (!payment || order.payment_status === payment)
     && (!delivery || order.delivery_method === delivery)
+    && (!gift || (gift==="unknown" ? !order.gift_purpose : order.gift_purpose===gift))
     && (!search || [order.order_number, order.customer_name, order.email, order.phone]
       .some((value) => value?.toLowerCase().includes(search.toLowerCase())))
   );
@@ -62,6 +65,7 @@ export default async function AdminOrders({
             )}
           </div>
         </div>
+        <div style={{margin:"8px 0",fontWeight:order.gift_purpose==="gift"||order.gift_purpose==="season"?700:400,color:order.gift_purpose==="season"?"#326044":undefined}}>{order.gift_purpose==="gift"||order.gift_purpose==="season"?"🎁 ":""}{giftPurposeLabel(order.gift_purpose,order.gift_label)}{order.gift_purpose==="gift"||order.gift_purpose==="season"?` · ${order.gift_packaging_fee?Number(order.gift_packaging_fee).toLocaleString("ko-KR")+"원":"무료"}`:""}</div>
         <div className="admin-order-items">
           {order.order_items?.map((item) => (
             <span key={item.id}>
@@ -116,9 +120,10 @@ export default async function AdminOrders({
           <button className="admin-primary-button" type="submit">검색</button>
           <Link href="/admin/orders" className="admin-secondary-button">초기화</Link>
         </div>
-        <details className="admin-order-filter-more" open={Boolean(status || payment || delivery)}>
-          <summary>상태 · 결제 · 배송 필터</summary>
+        <details className="admin-order-filter-more" open={Boolean(status || payment || delivery || gift)}>
+          <summary>상태 · 결제 · 배송 · 선물 필터</summary>
           <div className="admin-form-grid">
+            <label className="admin-field">구매 용도<select name="gift" defaultValue={gift}><option value="">전체</option><option value="gift">선물용</option><option value="season">시즌 선물</option><option value="personal">개인용</option><option value="unknown">미확인</option></select></label>
             <label className="admin-field">
               주문 상태
               <select name="status" defaultValue={status}>
@@ -168,7 +173,7 @@ export default async function AdminOrders({
         {!active.length && <div className="admin-orders-empty"><strong>진행 중인 주문이 없습니다.</strong></div>}
       </section>
       {closed.length > 0 && (
-        <details className="admin-closed-orders" open={Boolean(status || payment || delivery || search)}>
+        <details className="admin-closed-orders" open={Boolean(status || payment || delivery || search || gift)}>
           <summary>완료 · 취소 주문 ({closed.length})</summary>
           <div className="admin-order-list">{closed.map(renderOrder)}</div>
         </details>
