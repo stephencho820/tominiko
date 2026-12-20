@@ -48,7 +48,7 @@ export function ChristmasWrappingPopup() {
     <dialog
       ref={dialog}
       aria-labelledby="christmas-wrapping-title"
-      aria-describedby="christmas-wrapping-description"
+      aria-describedby="christmas-wrapping-description christmas-wrapping-disclaimer"
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
       className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[25rem] overflow-auto rounded-2xl border border-[#d9c9af] bg-[#faf3e7] p-0 text-[#29382c] shadow-xl backdrop:bg-black/45"
     >
@@ -71,6 +71,7 @@ export function ChristmasWrappingPopup() {
         </p>
         <div className="mt-4">
           <ChristmasGiftPhotos compact />
+          <p id="christmas-wrapping-disclaimer" className="mt-2 text-[11px] leading-relaxed break-keep text-[#695e50]">※ 실제 포장 디자인은 사진과 다를 수 있습니다.</p>
         </div>
         <Link
           href="/shop"
