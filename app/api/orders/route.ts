@@ -13,7 +13,7 @@ type OrderInput = {
   customerName?: unknown; email?: unknown; phone?: unknown; fulfillmentType?: unknown;
   zonecode?: unknown; roadAddress?: unknown; jibunAddress?: unknown; detailAddress?: unknown; buildingName?: unknown; bname?: unknown;
   memoType?: unknown; memoText?: unknown;
-  items?: unknown; idempotencyKey?: unknown; accessToken?: unknown; paymentMethod?: unknown; couponCode?: unknown; expectedAmount?: unknown;
+  items?: unknown; idempotencyKey?: unknown; accessToken?: unknown; paymentMethod?: unknown; couponCode?: unknown; expectedAmount?: unknown; giftPurpose?: unknown; expectedGiftFee?: unknown;
 };
 
 const text = (value: unknown, maxLength = 500) => typeof value === "string" ? value.trim().slice(0, maxLength) : "";
@@ -27,6 +27,9 @@ export async function POST(request: Request) {
 
   if (body.paymentMethod !== "BANK_TRANSFER") return NextResponse.json({ error: "현재 계좌이체만 이용할 수 있습니다." }, { status: 400 });
   const manual = true;
+  const giftPurpose = body.giftPurpose ?? "personal";
+  const expectedGiftFee = body.expectedGiftFee ?? 0;
+  if (typeof giftPurpose !== "string" || !["personal","gift","season"].includes(giftPurpose) || typeof expectedGiftFee !== "number" || !Number.isSafeInteger(expectedGiftFee) || expectedGiftFee < 0 || expectedGiftFee > 100000) return NextResponse.json({error:"선물 포장 옵션을 확인해 주세요."},{status:400});
   const items = Array.isArray(body.items) ? body.items as OrderItemInput[] : [];
   const fulfillmentType = text(body.fulfillmentType);
   const email = text(body.email, 254).toLowerCase();
@@ -64,7 +67,8 @@ export async function POST(request: Request) {
   const { data: authData } = await sessionClient.auth.getUser();
   const supabase = createServiceClient();
   const guestTokenHash = hashAccessToken(accessToken);
-  const { data, error } = await supabase.rpc("create_pending_order", {
+  const { data, error } = await supabase.rpc("create_pending_order_with_gift", {
+    p_gift_purpose: giftPurpose, p_expected_gift_fee: expectedGiftFee,
     p_client_reference: idempotencyKey,
     p_guest_token_hash: guestTokenHash,
     p_customer_name: text(body.customerName, 100), p_email: email, p_phone: text(body.phone, 30),
@@ -76,6 +80,7 @@ export async function POST(request: Request) {
   });
 
   if (error || !data?.[0]) {
+    if (error?.message.includes("gift_")) return NextResponse.json({error:"선물 포장비 또는 시즌 주문 기간이 변경되었습니다. 결제 화면을 새로고침해 주세요."},{status:409});
     const unavailable = error?.message.includes("unavailable") || error?.message.includes("stock");
     return NextResponse.json({ error: unavailable ? "품절되었거나 구매할 수 없는 상품이 있습니다." : "주문을 만들지 못했습니다. 잠시 후 다시 시도해 주세요." }, { status: unavailable ? 409 : 400 });
   }

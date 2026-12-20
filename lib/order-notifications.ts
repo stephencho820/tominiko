@@ -115,7 +115,7 @@ export async function notifyAdminsOfNewOrder(order: { id: string }) {
         "recipient_name,recipient_phone,delivery_method,shipping_zonecode,shipping_road_address," +
         "shipping_jibun_address,shipping_detail_address,shipping_building_name," +
         "shipping_memo_type,shipping_memo_text,postal_code,address,address_detail,delivery_message," +
-        "product_subtotal,subtotal,discount_amount,shipping_fee,final_amount,total," +
+        "product_subtotal,subtotal,discount_amount,shipping_fee,final_amount,total,gift_purpose,gift_label,gift_packaging_fee," +
         "payment_status,payment_method,order_status"
       ).eq("id", order.id).single(),
       supabase.from("order_items").select(

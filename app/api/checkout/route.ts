@@ -1,3 +1,4 @@
+import { createServiceClient } from "@/lib/supabase/service";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_DELIVERY_SETTINGS, settingsFromRow } from "@/lib/shipping";
@@ -26,8 +27,10 @@ export async function GET() {
     isVip = hasMemberFreeShipping(memberData.tier);
     addresses = addressData ?? [];
   }
+  const { data: giftSettings, error: giftError } = await createServiceClient().from("gift_packaging_settings").select("regular_fee,season_enabled,season_name,season_fee,starts_on,shipping_until,local_delivery_until,pickup_until").eq("id", true).single();
+  if (giftError || !giftSettings) return NextResponse.json({ error: "선물 포장 설정을 확인하지 못했습니다." }, { status: 503 });
   let benefit;
   try { benefit = await getWelcomeBenefit(auth.user); }
   catch { return NextResponse.json({ error: "할인 혜택을 확인하지 못했습니다." }, { status: 503 }); }
-  return NextResponse.json({ settings: settingsFromRow(settings), zones: zones ?? [], user: auth.user ? { ...profile, email: profile?.email || auth.user.email } : null, addresses, isVip, welcomeDiscount: benefit.eligible ? benefit.amount : 0, welcomePromotionActive: benefit.enabled }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ settings: settingsFromRow(settings), giftSettings, zones: zones ?? [], user: auth.user ? { ...profile, email: profile?.email || auth.user.email } : null, addresses, isVip, welcomeDiscount: benefit.eligible ? benefit.amount : 0, welcomePromotionActive: benefit.enabled }, { headers: { "Cache-Control": "private, no-store" } });
 }

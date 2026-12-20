@@ -2,7 +2,9 @@
  * Plain-text admin notification content. All values come from the saved order
  * and order_items rows, never from client-supplied totals or product snapshots.
  */
+import { giftPurposeLabel } from "@/lib/gift-packaging";
 export type OrderEmailData = {
+  gift_purpose?: string | null; gift_label?: string | null; gift_packaging_fee?: number | null;
   id: string;
   order_number: string;
   created_at: string;
@@ -125,6 +127,7 @@ export function formatAdminOrderEmail(
     "주문번호: " + field(order.order_number),
     "주문일시: " + orderedAt + " (한국시간)",
     "주문채널: " + channel,
+    ...(isTasting ? [] : ["구매 용도: " + giftPurposeLabel(order.gift_purpose, order.gift_label)]),
     "수령방식: " + (methodLabels[order.delivery_method ?? ""] ?? field(order.delivery_method)),
     "",
     "■ 주문 상품 (" + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + "개)",
@@ -159,6 +162,7 @@ export function formatAdminOrderEmail(
     "상품금액: " + money(order.product_subtotal ?? order.subtotal),
     "할인: " + money(order.discount_amount ?? 0),
     "배송비: " + money(order.shipping_fee ?? 0),
+    ...(order.gift_purpose==="gift"||order.gift_purpose==="season"?["선물 포장비: "+money(order.gift_packaging_fee??0)]:[]),
     "최종 주문금액: " + money(order.final_amount ?? order.total),
     "",
     "■ 주문 / 결제 상태",
