@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { giftPurposeLabel } from "@/lib/gift-packaging";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabaseEnv } from "@/lib/supabase/config";
@@ -92,6 +93,7 @@ export default async function AccountOrdersPage() {
             )}
           </ul>}
 
+          {(order.gift_purpose==="gift"||order.gift_purpose==="season")&&<div className="mt-4 text-sm"><strong>{giftPurposeLabel(order.gift_purpose,order.gift_label)} · {order.gift_box_count??1}상자 · {order.gift_packaging_fee?order.gift_packaging_fee.toLocaleString("ko-KR")+"원":"무료"}</strong>{order.gift_packaging_note&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{order.gift_packaging_note}</p>}</div>}
           <div className="mt-5 flex flex-wrap gap-3 text-sm">
             <span className="rounded-full border border-[var(--line)] px-3 py-2">{paymentStatusLabels[order.payment_status] ?? order.payment_status}</span>
             <span className="rounded-full border border-[var(--line)] px-3 py-2">{status}</span>

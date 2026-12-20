@@ -13,7 +13,7 @@ type OrderInput = {
   customerName?: unknown; email?: unknown; phone?: unknown; fulfillmentType?: unknown;
   zonecode?: unknown; roadAddress?: unknown; jibunAddress?: unknown; detailAddress?: unknown; buildingName?: unknown; bname?: unknown;
   memoType?: unknown; memoText?: unknown;
-  items?: unknown; idempotencyKey?: unknown; accessToken?: unknown; paymentMethod?: unknown; couponCode?: unknown; expectedAmount?: unknown; giftPurpose?: unknown; expectedGiftFee?: unknown;
+  items?: unknown; idempotencyKey?: unknown; accessToken?: unknown; paymentMethod?: unknown; couponCode?: unknown; expectedAmount?: unknown; giftPurpose?: unknown; expectedGiftFee?: unknown; giftBoxCount?: unknown; giftPackagingNote?: unknown;
 };
 
 const text = (value: unknown, maxLength = 500) => typeof value === "string" ? value.trim().slice(0, maxLength) : "";
@@ -29,7 +29,9 @@ export async function POST(request: Request) {
   const manual = true;
   const giftPurpose = body.giftPurpose ?? "personal";
   const expectedGiftFee = body.expectedGiftFee ?? 0;
-  if (typeof giftPurpose !== "string" || !["personal","gift","season"].includes(giftPurpose) || typeof expectedGiftFee !== "number" || !Number.isSafeInteger(expectedGiftFee) || expectedGiftFee < 0 || expectedGiftFee > 100000) return NextResponse.json({error:"선물 포장 옵션을 확인해 주세요."},{status:400});
+  const giftBoxCount = body.giftBoxCount ?? (giftPurpose==="personal"?0:1);
+  const giftPackagingNote = body.giftPackagingNote ?? "";
+  if (typeof giftPurpose !== "string" || !["personal","gift","season"].includes(giftPurpose) || typeof expectedGiftFee !== "number" || !Number.isSafeInteger(expectedGiftFee) || expectedGiftFee < 0 || expectedGiftFee > 40000000 || typeof giftBoxCount!=="number" || !Number.isSafeInteger(giftBoxCount) || giftBoxCount<0 || giftBoxCount>400 || typeof giftPackagingNote!=="string" || giftPackagingNote.trim().length>500) return NextResponse.json({error:"선물 포장 옵션을 확인해 주세요."},{status:400});
   const items = Array.isArray(body.items) ? body.items as OrderItemInput[] : [];
   const fulfillmentType = text(body.fulfillmentType);
   const email = text(body.email, 254).toLowerCase();
@@ -67,7 +69,8 @@ export async function POST(request: Request) {
   const { data: authData } = await sessionClient.auth.getUser();
   const supabase = createServiceClient();
   const guestTokenHash = hashAccessToken(accessToken);
-  const { data, error } = await supabase.rpc("create_pending_order_with_gift", {
+  const { data, error } = await supabase.rpc("create_pending_order_with_gift_boxes", {
+    p_gift_box_count: giftBoxCount, p_gift_packaging_note: giftPackagingNote.trim(),
     p_gift_purpose: giftPurpose, p_expected_gift_fee: expectedGiftFee,
     p_client_reference: idempotencyKey,
     p_guest_token_hash: guestTokenHash,
@@ -80,6 +83,7 @@ export async function POST(request: Request) {
   });
 
   if (error || !data?.[0]) {
+    if (error?.message.includes("gift_box_invalid")) return NextResponse.json({error:"선물 상자 수와 포장 요청 사항을 확인해 주세요."},{status:400});
     if (error?.message.includes("gift_")) return NextResponse.json({error:"선물 포장비 또는 시즌 주문 기간이 변경되었습니다. 결제 화면을 새로고침해 주세요."},{status:409});
     const unavailable = error?.message.includes("unavailable") || error?.message.includes("stock");
     return NextResponse.json({ error: unavailable ? "품절되었거나 구매할 수 없는 상품이 있습니다." : "주문을 만들지 못했습니다. 잠시 후 다시 시도해 주세요." }, { status: unavailable ? 409 : 400 });

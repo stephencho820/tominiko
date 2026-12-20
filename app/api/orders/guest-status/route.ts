@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const token = typeof body?.accessToken === "string" ? body.accessToken : "";
   if (!uuid.test(orderId) || token.length < 32 || token.length > 256) return NextResponse.json({error:"Invalid request"},{status:400});
   const db = createServiceClient();
-  const {data,error} = await db.from("orders").select("order_number,order_status,payment_status,payment_method,delivery_method,total,created_at,order_source,guest_access_token_hash,order_items(product_name,weight,grind,quantity,subtotal)").eq("id",orderId).maybeSingle();
+  const {data,error} = await db.from("orders").select("order_number,order_status,payment_status,payment_method,delivery_method,total,created_at,order_source,guest_access_token_hash,gift_purpose,gift_label,gift_box_count,gift_packaging_fee,gift_packaging_note,order_items(product_name,weight,grind,quantity,subtotal)").eq("id",orderId).maybeSingle();
   if (error) return NextResponse.json({error:"Order unavailable"},{status:503});
   if (!data || data.order_source === "tasting_room" || !tokenMatches(token,data.guest_access_token_hash)) return NextResponse.json({error:"Order not found"},{status:404});
   const {guest_access_token_hash:_hash,order_source:_source,...order}=data;

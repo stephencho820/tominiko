@@ -21,7 +21,7 @@ export default async function AdminOrders({
 
   const supabase = await createClient();
   const { data } = await supabase.from("orders")
-    .select("id,order_number,created_at,customer_name,email,phone,payment_status,payment_method,order_status,delivery_method,order_source,table_label,gift_purpose,gift_label,gift_packaging_fee,total,final_amount,order_items(id,product_name,weight,grind,selected_option,item_kind,quantity)")
+    .select("id,order_number,created_at,customer_name,email,phone,payment_status,payment_method,order_status,delivery_method,order_source,table_label,gift_purpose,gift_label,gift_packaging_fee,gift_box_count,gift_packaging_note,total,final_amount,order_items(id,product_name,weight,grind,selected_option,item_kind,quantity)")
     .order("created_at", { ascending: false });
 
   const orders = ((data ?? []) as unknown as Order[]).filter((order) =>
@@ -65,7 +65,8 @@ export default async function AdminOrders({
             )}
           </div>
         </div>
-        <div style={{margin:"8px 0",fontWeight:order.gift_purpose==="gift"||order.gift_purpose==="season"?700:400,color:order.gift_purpose==="season"?"#326044":undefined}}>{order.gift_purpose==="gift"||order.gift_purpose==="season"?"🎁 ":""}{giftPurposeLabel(order.gift_purpose,order.gift_label)}{order.gift_purpose==="gift"||order.gift_purpose==="season"?` · ${order.gift_packaging_fee?Number(order.gift_packaging_fee).toLocaleString("ko-KR")+"원":"무료"}`:""}</div>
+        <div style={{margin:"8px 0",fontWeight:order.gift_purpose==="gift"||order.gift_purpose==="season"?700:400,color:order.gift_purpose==="season"?"#326044":undefined}}>{order.gift_purpose==="gift"||order.gift_purpose==="season"?"🎁 ":""}{giftPurposeLabel(order.gift_purpose,order.gift_label)}{order.gift_purpose==="gift"||order.gift_purpose==="season"?` · ${order.gift_box_count??1}상자 · ${order.gift_packaging_fee?Number(order.gift_packaging_fee).toLocaleString("ko-KR")+"원":"무료"}`:""}</div>
+        {order.gift_packaging_note&&<p className="admin-note" style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>포장 요청: {order.gift_packaging_note}</p>}
         <div className="admin-order-items">
           {order.order_items?.map((item) => (
             <span key={item.id}>
