@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { giftPurposeLabel } from "@/lib/gift-packaging";
 
-type TransferInfo = { orderNumber:string; amount:number; bankName:string; accountNumber:string; accountHolder:string };
+type TransferInfo = { orderNumber:string; amount:number; bankName:string; accountNumber:string; accountHolder:string; giftPurpose?:string|null; giftLabel?:string|null; giftBoxCount?:number|null; giftFee?:number; giftNote?:string|null };
 
 export function BankTransferInstructions({ orderId, token, online = false }: { orderId:string; token:string; online?: boolean }) {
   const [info,setInfo]=useState<TransferInfo|null>(null);
@@ -52,6 +53,7 @@ export function BankTransferInstructions({ orderId, token, online = false }: { o
       </div>
 
       <div className="bank-transfer-amount"><span>입금하실 금액</span><strong>₩{info.amount.toLocaleString("ko-KR")}</strong></div>
+      {online&&(info.giftPurpose==="gift"||info.giftPurpose==="season")&&<div style={{marginTop:12,padding:12,border:"1px solid var(--line)",fontSize:14}}><strong>{giftPurposeLabel(info.giftPurpose,info.giftLabel)} · {info.giftBoxCount??1}상자</strong><p>포장비 {info.giftFee?info.giftFee.toLocaleString("ko-KR")+"원":"무료"}</p>{info.giftNote&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{info.giftNote}</p>}</div>}
       <p className="bank-transfer-notice">은행 앱에서 직접 송금해 주세요. 자동 출금되지 않으며, 실제 입금이 확인된 뒤 제조가 시작됩니다.</p>
       {error&&<p className="bank-transfer-copy-error" role="status">{error}</p>}
       <Link className="bank-transfer-primary" href={online ? "/orders/guest" : "/tasting-room/order/status"}>주문 상태 확인 <span aria-hidden="true">→</span></Link>

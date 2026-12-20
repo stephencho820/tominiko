@@ -4,7 +4,7 @@
  */
 import { giftPurposeLabel } from "@/lib/gift-packaging";
 export type OrderEmailData = {
-  gift_purpose?: string | null; gift_label?: string | null; gift_packaging_fee?: number | null;
+  gift_purpose?: string | null; gift_label?: string | null; gift_packaging_fee?: number | null; gift_box_count?: number | null; gift_packaging_note?: string | null;
   id: string;
   order_number: string;
   created_at: string;
@@ -127,7 +127,7 @@ export function formatAdminOrderEmail(
     "주문번호: " + field(order.order_number),
     "주문일시: " + orderedAt + " (한국시간)",
     "주문채널: " + channel,
-    ...(isTasting ? [] : ["구매 용도: " + giftPurposeLabel(order.gift_purpose, order.gift_label)]),
+    ...(isTasting ? [] : ["구매 용도: " + giftPurposeLabel(order.gift_purpose, order.gift_label), ...(order.gift_purpose==="gift"||order.gift_purpose==="season"?["선물 상자 수: "+(order.gift_box_count??1)+"개",...(order.gift_packaging_note?["포장 요청: "+order.gift_packaging_note.split(/\r?\n/).map(singleLine).join("\n  ")]:[])]:[])]),
     "수령방식: " + (methodLabels[order.delivery_method ?? ""] ?? field(order.delivery_method)),
     "",
     "■ 주문 상품 (" + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + "개)",
