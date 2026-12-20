@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ChristmasGiftPhotos } from "@/components/ChristmasGiftPhotos";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -50,7 +50,7 @@ export function ChristmasWrappingPopup() {
       aria-labelledby="christmas-wrapping-title"
       aria-describedby="christmas-wrapping-description"
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[25rem] overflow-auto rounded-2xl border border-[#d9c9af] bg-[linear-gradient(180deg,#faf0df,#fedfbc_80%)] p-0 text-[#29382c] shadow-xl backdrop:bg-black/45"
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[25rem] overflow-auto rounded-2xl border border-[#d9c9af] bg-[#faf3e7] p-0 text-[#29382c] shadow-xl backdrop:bg-black/45"
     >
       <div className="relative px-5 pb-3 pt-9 text-center sm:px-8">
         <button
@@ -63,12 +63,15 @@ export function ChristmasWrappingPopup() {
         </button>
         <p className="mb-2 text-[10px] font-semibold tracking-[0.22em] text-[#8b4143]">MERRY CHRISTMAS</p>
         <h2 ref={title} tabIndex={-1} id="christmas-wrapping-title" className="text-xl font-semibold leading-snug outline-none">
-          크리스마스 포장 안내
+          크리스마스 선물 포장 무료
         </h2>
         <p id="christmas-wrapping-description" className="mt-3 text-sm leading-6 break-keep text-[#49534a]">
-          12월 13일부터 25일까지 주문하신 커피는<br />
-          크리스마스 포장으로 보내드려요.
+          12월 25일까지 주문하신 원두를<br />
+          정성스럽게 크리스마스 포장해 드려요.
         </p>
+        <div className="mt-4">
+          <ChristmasGiftPhotos compact />
+        </div>
         <Link
           href="/shop"
           onClick={dismiss}
@@ -90,20 +93,6 @@ export function ChristmasWrappingPopup() {
             </label>
           ))}
         </fieldset>
-      </div>
-      <div className="relative">
-        <Image
-          src="/images/christmas-wrapping-2026.webp"
-          alt=""
-          width={768}
-          height={256}
-          sizes="(max-width: 432px) calc(100vw - 32px), 400px"
-          className="block h-auto w-full"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-[#fedfbc] to-transparent"
-        />
       </div>
     </dialog>
   );
