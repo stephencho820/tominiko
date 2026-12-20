@@ -1,5 +1,4 @@
 import type { Metadata, ResolvingMetadata } from "next";
-import { ChristmasGiftNotice } from "@/components/ChristmasGiftNotice";
 import { ShopCatalog } from "@/components/ShopCatalog";
 import { WelcomeBenefitBanner } from "@/components/WelcomeBenefitBanner";
 import { getProducts } from "@/services/products";
@@ -21,7 +20,6 @@ export default async function Shop() {
   const products = await getProducts({ activeOnly: true });
   return <main className="shop-page shop-page-new" aria-label="원두 쇼핑">
     <WelcomeBenefitBanner />
-    <ChristmasGiftNotice />
     <ShopCatalog products={products} />
   </main>;
 }
