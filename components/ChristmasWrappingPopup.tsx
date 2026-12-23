@@ -2,34 +2,94 @@
 
 import { ChristmasGiftPhotos } from "@/components/ChristmasGiftPhotos";
 import Link from "next/link";
+import { type GiftSettings, seasonAvailable, seasonCutoff, seoulDate } from "@/lib/gift-packaging";
 import { useEffect, useRef, useState } from "react";
 
 const storageKey = "casa-christmas-wrapping-2026";
 const hideUntilKey = storageKey + ":hide-until";
 const day = 86_400_000;
 const koreaOffset = 32_400_000;
-const campaignStart = Date.parse("2026-12-13T00:00:00+09:00");
-const campaignEnd = Date.parse("2026-12-26T00:00:00+09:00");
+const deliveryMethods = [
+  { method: "shipping", label: "택배" },
+  { method: "local_delivery", label: "직접배송" },
+  { method: "pickup", label: "픽업" },
+] as const;
+
+export function wrappingDeadlines(settings: GiftSettings | null, today = seoulDate(), localDeliveryEnabled = false) {
+  if (!settings || !settings.season_enabled || settings.season_fee !== 0 || !/크리스마스|christmas/i.test(settings.season_name) || !/^\d{4}-\d{2}-\d{2}$/.test(settings.starts_on)) return [];
+  return deliveryMethods.filter(({ method }) =>
+    (method !== "local_delivery" || localDeliveryEnabled) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(seasonCutoff(settings, method)) &&
+    seasonAvailable(settings, method, today)
+  ).map(({ method, label }) => {
+    const [, month, date] = seasonCutoff(settings, method).split("-");
+    return { method, label, date: `${Number(month)}월 ${Number(date)}일` };
+  });
+}
 
 export function ChristmasWrappingPopup() {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const [hideFor, setHideFor] = useState<"today" | "week" | null>(null);
 
+  const [deadlines, setDeadlines] = useState<ReturnType<typeof wrappingDeadlines>>([]);
+  const dismissed = useRef(false);
+
   useEffect(() => {
-    const element = dialog.current;
-    const now = Date.now();
-    if (!element || element.open || now < campaignStart || now >= campaignEnd) return;
-    try {
-      if (Number(localStorage.getItem(hideUntilKey)) > now || sessionStorage.getItem(storageKey)) return;
-    } catch {
-      // The notice still works if browser storage is unavailable.
+    const controller = new AbortController();
+    let current: GiftSettings | null = null;
+    let localDeliveryEnabled = false;
+    let previous = "";
+    function update() {
+      if (controller.signal.aborted) return;
+      const next = wrappingDeadlines(current, seoulDate(), localDeliveryEnabled);
+      const key = JSON.stringify(next);
+      if (key !== previous) {
+        previous = key;
+        setDeadlines(next);
+      }
     }
-    element.showModal();
-    title.current?.focus({ preventScroll: true });
+    async function load() {
+      const now = Date.now();
+      if (dismissed.current) return;
+      try {
+        if (Number(localStorage.getItem(hideUntilKey)) > now || sessionStorage.getItem(storageKey)) return;
+      } catch {
+        // The notice still works if browser storage is unavailable.
+      }
+      try {
+        const response = await fetch("/api/checkout", { credentials: "omit", cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("Gift settings unavailable");
+        const data = await response.json();
+        current = data.giftSettings ?? null;
+        localDeliveryEnabled = data.settings?.localDeliveryEnabled === true;
+      } catch {
+        current = null;
+      }
+      update();
+    }
+    void load();
+    const tick = window.setInterval(update, 15_000);
+    return () => {
+      controller.abort();
+      window.clearInterval(tick);
+    };
   }, []);
 
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (!deadlines.length) {
+      if (element.open) element.close();
+      return;
+    }
+    if (dismissed.current || element.open) return;
+    element.showModal();
+    title.current?.focus({ preventScroll: true });
+  }, [deadlines]);
+
   function dismiss() {
+    dismissed.current = true;
     try {
       if (hideFor) {
         const now = Date.now();
@@ -66,8 +126,12 @@ export function ChristmasWrappingPopup() {
           크리스마스 선물 포장 무료
         </h2>
         <p id="christmas-wrapping-description" className="mt-3 text-sm leading-6 break-keep text-[#49534a]">
-          12월 25일까지 주문하신 원두를<br />
-          정성스럽게 크리스마스 포장해 드려요.
+          정성스럽게 크리스마스 포장해 드려요.<br />
+          <span className="font-semibold">무료 포장 주문 마감</span><br />
+          {deadlines.map(({ method, label, date }) => (
+            <span key={method} className="block">{label}: {date}까지</span>
+          ))}
+          <span className="text-xs">한국시간 기준 · 마감된 배송 방법 제외</span>
         </p>
         <div className="mt-4">
           <ChristmasGiftPhotos compact />
