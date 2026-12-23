@@ -5,6 +5,7 @@ import { seasonAvailable, seasonCutoff, type GiftSettings, type GiftPurpose } fr
 import { trackEvent } from "@/lib/analytics";
 import { BankTransferInstructions } from "@/components/BankTransferInstructions";
 import Script from "next/script";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { calculateCheckoutTotal, DEFAULT_DELIVERY_SETTINGS, freeShippingProgress, isLocalDeliveryEligible, type DeliveryMethod, type DeliverySettings, type LocalDeliveryZone } from "@/lib/shipping";
@@ -99,7 +100,13 @@ export default function PaymentCheckout() {
     }).catch((error) => { if (!cancelled) setBootstrapError(error.message); });
     return () => { cancelled = true; };
   }, []);
-  useEffect(() => { if (addressOpen && postcodeRef.current && window.daum) postcodeRef.current.innerHTML = "", new window.daum.Postcode({ oncomplete: chooseDaum }).embed(postcodeRef.current); }, [addressOpen, postcodeReady]);
+  useEffect(() => {
+    const frame = postcodeRef.current;
+    if (!addressOpen || !frame || !window.daum) return;
+    frame.replaceChildren();
+    new window.daum.Postcode({ oncomplete: chooseDaum, width: "100%", height: "100%" }).embed(frame);
+    return () => frame.replaceChildren();
+  }, [addressOpen, postcodeReady]);
   useEffect(() => { if (localEligible && method === "shipping") { setMethod("local_delivery"); setNotice("광교·서광교 주민을 위한 CASA 직접 배송이 자동 적용되어 배송비가 차감되었습니다."); } }, [localEligible, method]);
   useEffect(() => { if (method === "local_delivery" && !localEligible) { setMethod("shipping"); setNotice("변경된 주소는 CASA LOCAL DELIVERY 가능 지역이 아니어서 택배 배송으로 변경되었습니다."); } }, [localEligible, form.zonecode, method]);
 
@@ -126,7 +133,7 @@ export default function PaymentCheckout() {
   const field = (key: "customerName"|"phone"|"email", label: string, type="text") => <label className={`checkout-field ${errors[key] ? "has-error" : ""}`}><span>{label}{key === "email" && <small>선택</small>}</span><input type={type} autoComplete={key === "customerName" ? "name" : key === "phone" ? "tel" : "email"} inputMode={key === "phone" ? "tel" : key === "email" ? "email" : "text"} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />{errors[key] && <em>{errors[key]}</em>}</label>;
   if(manualOrder)return <main className="purchase-page checkout-page"><BankTransferInstructions orderId={manualOrder.id} token={manualOrder.token} online /><Link href="/shop">쇼핑 계속하기 →</Link></main>;
   if (!items.length) return <main className="purchase-page"><section className="empty-bag"><p>장바구니가 비어 있습니다.</p><Link href="/shop" className="button-primary purchase-button">커피 둘러보기 →</Link></section></main>;
-  return <main className="purchase-page checkout-page"><Script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" strategy="afterInteractive" onReady={() => setPostcodeReady(true)} onError={() => { setAddressOpen(false); setErrors((old) => ({ ...old, address: "주소 검색을 불러오지 못했습니다. 다시 시도해 주세요." })); }} />
+  return <main className="purchase-page checkout-page"><Script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" strategy="afterInteractive" onReady={() => setPostcodeReady(true)} onError={() => { setAddressOpen(false); setErrors((old) => ({ ...old, address: "주소 검색을 불러오지 못했습니다. 다시 시도해 주세요." })); }} />
     {(refreshError || bootstrapError) && <p role="alert" className="submit-error">{refreshError || bootstrapError}</p>}
     {validationSummary && <div role="alert" aria-live="assertive" className="submit-error" style={{ padding: "16px 20px", marginBottom: 20, border: "1px solid #b35a4d", background: "#fff4f1", color: "#7d2f27", fontWeight: 600 }}>{validationSummary}</div>}
     <div className="checkout-cart-edit"><span className="checkout-page-kicker">CASA DI STEFANO</span><Link href="/cart" className="edit-bag">장바구니 수정 ↗</Link></div>
@@ -153,6 +160,6 @@ export default function PaymentCheckout() {
   <p><Link href="/privacy" target="_blank">개인정보처리방침 보기 ↗</Link></p>
   {errors.policy && <em>{errors.policy}</em>}
 </div><fieldset className="checkout-payment-method"><legend>결제 방법</legend><label><input type="radio" name="shop-payment" checked={paymentMethod==="BANK_TRANSFER"} onChange={()=>setPaymentMethod("BANK_TRANSFER")}/> 계좌이체</label></fieldset><button type="submit" disabled={submitting || !cartReady || !bootstrapReady} aria-busy={submitting} className="button-primary purchase-button">{submitting ? "주문 접수 중…" : `${money(totals.finalAmount)} ${paymentMethod==="BANK_TRANSFER"?"계좌이체로 주문하기":"결제하기"}`}</button><p className="checkout-note">주문 완료 후 입금 계좌를 안내해 드려요.</p></aside>
-    </form>{addressOpen && <div className="postcode-modal" role="dialog" aria-modal="true" aria-label="주소 찾기"><div><header><strong>주소 찾기</strong><button type="button" onClick={() => setAddressOpen(false)}>닫기</button></header><div ref={postcodeRef} className="postcode-frame" /></div></div>}
+    </form>{addressOpen && createPortal(<div className="postcode-modal" role="dialog" aria-modal="true" aria-label="주소 찾기" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}><div style={{ minWidth: 0, maxWidth: "100%", overflow: "hidden" }}><header><strong>주소 찾기</strong><button type="button" onClick={() => setAddressOpen(false)}>닫기</button></header><div ref={postcodeRef} className="postcode-frame" style={{ width: "100%", minWidth: 0, overflow: "hidden" }} /></div></div>, document.body)}
   </main>;
 }
