@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { grindLabel } from "@/lib/product-contract";
 import { seasonAvailable, seasonCutoff, type GiftSettings, type GiftPurpose } from "@/lib/gift-packaging";
 import { trackEvent } from "@/lib/analytics";
 import { BankTransferInstructions } from "@/components/BankTransferInstructions";
@@ -83,7 +84,6 @@ export default function PaymentCheckout() {
   const localServiceAvailable = bootstrap.settings.localDeliveryEnabled && bootstrap.zones.length > 0;
   const localEligible = isLocalDeliveryEligible(form, bootstrap.zones, localServiceAvailable);
   const methodLabel = method === "pickup" ? "매장 픽업" : method === "local_delivery" ? "CASA LOCAL DELIVERY" : "택배 배송";
-  const grindLabel = (value: string) => value === "Whole Bean" ? "원두 그대로" : value === "Filter" ? "핸드드립" : "에스프레소";
 
   useEffect(() => {
     let cancelled = false;

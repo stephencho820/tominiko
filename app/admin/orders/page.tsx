@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { grindLabel } from "@/lib/product-contract";
 import { giftPurposeLabel } from "@/lib/gift-packaging";
 import { createClient } from "@/lib/supabase/server";
 import { OrderStatusSelect } from "@/components/OrderStatusSelect";
@@ -70,7 +71,7 @@ export default async function AdminOrders({
         <div className="admin-order-items">
           {order.order_items?.map((item) => (
             <span key={item.id}>
-              {item.product_name} · {item.selected_option || item.weight + " · " + item.grind} × {item.quantity}
+              {item.product_name} · {item.selected_option || item.weight + " · " + grindLabel(item.grind, true)} × {item.quantity}
             </span>
           ))}
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { COFFEE_BAG_FLAVORS, isCoffeeBagFlavor, type CoffeeBagFlavor } from "@/lib/product-contract";
+import { COFFEE_BAG_FLAVORS, grindLabel, isCoffeeBagFlavor, type CoffeeBagFlavor } from "@/lib/product-contract";
 import Link from "next/link";
 import { Grid2X2, List, Rows3, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -87,7 +87,7 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
         <select aria-label={isCoffeeBag ? "커피백 구성" : "Size"} value={size} onChange={(event) => chooseSize(event.target.value)}>{sizes.map((value) => <option key={value} value={value}>{value}</option>)}</select>
         {isCoffeeBag
           ? <select aria-label="커피백 맛" value={coffeeBagFlavor ?? ""} onChange={(event) => { const value = event.target.value; setCoffeeBagFlavor(isCoffeeBagFlavor(value) ? value : undefined); setAdded(false); }}><option value="">맛 선택</option>{COFFEE_BAG_FLAVORS.map((flavor) => <option key={flavor}>{flavor}</option>)}</select>
-          : <select aria-label="Grind" value={grind} onChange={(event) => setGrind(event.target.value as Grind)}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{value}</option>)}</select>}
+          : <select aria-label="원두 선택" value={grind} onChange={(event) => setGrind(event.target.value as Grind)}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{grindLabel(value)}</option>)}</select>}
       </div>
       <div className="catalog-buy"><strong className="catalog-price">{salePrice < regularPrice && <del>₩{regularPrice.toLocaleString("ko-KR")}</del>}<span>₩{salePrice.toLocaleString("ko-KR")}</span></strong>
         <button type="button" onClick={addProduct} disabled={!variant?.available || variant.stock < 1 || (isCoffeeBag && !coffeeBagFlavor)} aria-live="polite" className={added ? "cart-added" : ""}><ShoppingBag size={15} />{variant?.available && variant.stock > 0 ? added ? "✓ 담았어요" : isCoffeeBag && !coffeeBagFlavor ? "맛을 선택해 주세요" : "장바구니 추가" : "SOLD OUT"}</button>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { grindLabel } from "@/lib/product-contract";
 import { giftPurposeLabel } from "@/lib/gift-packaging";
 import { ConfirmBankTransfer } from "@/components/ConfirmBankTransfer";
 import { notFound } from "next/navigation";
@@ -48,7 +49,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
       </section>
       <section className="admin-panel"><div className="admin-section-heading"><div><p className="eyebrow">Items</p><h2>Prepare order</h2></div></div>
         <p className="admin-note">구매 용도: <strong>{giftPurposeLabel(order.gift_purpose,order.gift_label)}{(order.gift_purpose==="gift"||order.gift_purpose==="season")?` · ${order.gift_box_count??1}상자`:""}</strong></p>{order.gift_packaging_note&&<p className="admin-note" style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>포장 요청: {order.gift_packaging_note}</p>}
-        <div className="admin-detail-items">{(items ?? []).map((item) => <div key={item.id}><span><strong>{item.product_name}</strong><small>{item.selected_option || `${item.weight} · ${item.grind}`} · Qty {item.quantity}</small></span><span>{money(item.subtotal)}</span></div>)}</div>
+        <div className="admin-detail-items">{(items ?? []).map((item) => <div key={item.id}><span><strong>{item.product_name}</strong><small>{item.selected_option || `${item.weight} · ${grindLabel(item.grind, true)}`} · Qty {item.quantity}</small></span><span>{money(item.subtotal)}</span></div>)}</div>
         <div className="admin-total"><span>상품금액</span><strong>{money(order.product_subtotal ?? order.subtotal)}</strong></div>
         <div className="admin-total"><span>할인</span><strong>{money(order.discount_amount ?? 0)}</strong></div>
         <div className="admin-total"><span>배송비</span><strong>{money(order.shipping_fee ?? 0)}</strong></div>
