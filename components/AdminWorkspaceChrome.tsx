@@ -32,6 +32,7 @@ const secondary = [
   { href: "/admin/reviews", label: "리뷰 관리", icon: MessageSquareText },
   { href: "/admin/texts", label: "글 관리", icon: MessageSquareText },
   { href: "/admin/pages", label: "홈페이지 콘텐츠", icon: Home },
+  { href: "/admin/faq", label: "FAQ 관리", icon: MessageSquareText },
   { href: "/admin/delivery", label: "배송 설정", icon: Truck },
   { href: "/admin/analytics", label: "방문 분석", icon: BarChart3 },
 ];
