@@ -9,14 +9,26 @@ export function isCoffeeBagFlavor(value: unknown): value is CoffeeBagFlavor {
 }
 export const BUNDLE_SIZES = ["1세트"] as const;
 export type ProductFormat = "beans" | "coffee_bag" | "bundle";
-export const STANDARD_GRINDS = ["Whole Bean", "Filter", "Espresso"] as const;
+// Filter is the existing checkout storage value for the simplified ground option.
+// Keep Espresso readable for historical orders, reorders and saved carts.
+export const STANDARD_GRINDS = ["Whole Bean", "Filter"] as const;
+export function grindLabel(value: string | null | undefined, historical = false): string {
+  if (value === "Whole Bean") return "홀빈";
+  if (value === "Filter" || value === "Pour Over") return "분쇄";
+  if (value === "Espresso") return historical ? "분쇄 (기존 에스프레소)" : "분쇄";
+  if (value === "Coffee Bag") return "커피백";
+  return value ?? "";
+}
+export function grindChoice(value: Grind): (typeof STANDARD_GRINDS)[number] {
+  return value === "Whole Bean" ? "Whole Bean" : "Filter";
+}
 export const normalizeProductSize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, "");
 export const sizesForFormat = (format: ProductFormat = "beans"): readonly Weight[] => format === "coffee_bag" ? COFFEE_BAG_SIZES : format === "bundle" ? BUNDLE_SIZES : PRODUCT_SIZES;
 export const isSize = (value: unknown): value is Weight => typeof value === "string" && [...PRODUCT_SIZES, ...COFFEE_BAG_SIZES, ...BUNDLE_SIZES].includes(value as Weight);
 export const validVariantId = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(value);
 export function normalizeGrind(value: unknown): Grind | undefined {
   const grind = value === "Pour Over" ? "Filter" : value;
-  return STANDARD_GRINDS.includes(grind as Grind) ? grind as Grind : undefined;
+  return grind === "Whole Bean" || grind === "Filter" || grind === "Espresso" ? grind : undefined;
 }
 export function validateVariants(value: unknown, format: ProductFormat = "beans"): ProductVariant[] {
   const expectedSizes = sizesForFormat(format);

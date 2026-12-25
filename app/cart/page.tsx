@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 
 const money = (value: number) => `₩${value.toLocaleString("ko-KR")}`;
 
-import { COFFEE_BAG_FLAVORS, isCoffeeBagFlavor } from "@/lib/product-contract";
+import { COFFEE_BAG_FLAVORS, isCoffeeBagFlavor, grindLabel, grindChoice } from "@/lib/product-contract";
 
 export default function CartPage() {
   const { cartItems: items, cartSubtotal: total, cartCount: itemCount, removeFromCart, updateQuantity, updateOptions, cartReady, refreshError, refreshCart } = useCart();
@@ -20,7 +20,6 @@ export default function CartPage() {
   useEffect(() => { fetch("/api/checkout").then((response) => { if (!response.ok) throw new Error("배송 설정을 확인하지 못했습니다."); return response.json(); }).then((data) => { setDeliverySettings(data.settings); setSettingsReady(true); }).catch((error) => setSettingsError(error.message)); }, []);
   const shippingProgress = freeShippingProgress(total, deliverySettings);
   const shippingEstimate = calculateCheckoutTotal(total, 0, "shipping", deliverySettings);
-  const grindLabel = (value: string) => value === "Whole Bean" ? "Whole Bean · 원두 그대로" : value === "Filter" ? "Filter · 핸드드립" : "Espresso · 에스프레소";
 
   return (
     <main className="purchase-page cart-page">
@@ -53,7 +52,7 @@ export default function CartPage() {
                   <div className="cart-options">
                     <label><span><span className="lang-ko">옵션</span><span className="lang-en">Variant</span></span><select value={item.variantId} onChange={(event) => updateOptions(index, { variantId: event.target.value })}>{productVariants(item.product).map((variant) => <option disabled={!variant.available || variant.stock < 1} key={variant.id} value={variant.id}>{variant.size}{variant.stock < 1 ? " · Sold out" : ""}</option>)}</select></label>
                     {item.product.product_format === "coffee_bag" && <label>맛<select value={item.coffeeBagFlavor ?? ""} onChange={(event) => { const value = event.target.value; if (isCoffeeBagFlavor(value)) updateOptions(index, { coffeeBagFlavor: value }); }}><option value="" disabled>맛 선택</option>{COFFEE_BAG_FLAVORS.map((flavor) => <option key={flavor}>{flavor}</option>)}</select></label>}
-                    {item.product.product_format !== "coffee_bag" && <label>Grind<select value={item.grind} onChange={(event) => updateOptions(index, { grind: event.target.value as typeof item.grind })}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{grindLabel(value)}</option>)}</select></label>}
+                    {item.product.product_format !== "coffee_bag" && <label>원두 선택<select aria-label="원두 선택" value={grindChoice(item.grind)} onChange={(event) => updateOptions(index, { grind: event.target.value as typeof item.grind })}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{grindLabel(value)}</option>)}</select>{item.grind === "Espresso" && <small>이전 분쇄 요청 유지</small>}</label>}
                   </div>
                   <div className="cart-item-footer">
                     <div className="quantity-control" aria-label="Quantity selector">

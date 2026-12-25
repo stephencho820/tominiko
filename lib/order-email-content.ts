@@ -2,6 +2,7 @@
  * Plain-text admin notification content. All values come from the saved order
  * and order_items rows, never from client-supplied totals or product snapshots.
  */
+import { grindLabel } from "@/lib/product-contract";
 import { giftPurposeLabel } from "@/lib/gift-packaging";
 export type OrderEmailData = {
   gift_purpose?: string | null; gift_label?: string | null; gift_packaging_fee?: number | null; gift_box_count?: number | null; gift_packaging_note?: string | null;
@@ -87,7 +88,7 @@ const paymentMethodLabels: Record<string, string> = {
 };
 
 function itemText(item: OrderEmailItem, index: number) {
-  const option = first(item.selected_option, [item.weight, item.grind].filter(Boolean).join(" / "));
+  const option = first(item.selected_option, [item.weight, grindLabel(item.grind, true)].filter(Boolean).join(" / "));
   const quantity = Number.isFinite(Number(item.quantity)) ? Number(item.quantity) : 0;
   return [
     String(index + 1) + ". " + field(item.product_name),

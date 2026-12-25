@@ -104,6 +104,24 @@ test('shared 150g inventory permits 1 Whole Bean + 2 Filter, blocks Espresso and
   assert.equal(cart.addCartItem(capped,line(plentiful,'150g','Filter')),capped);
  });
 
+test('two grind choices are visible in shop and detail; historical storage remains compatible', () => {
+  const contract = load('lib/product-contract.ts');
+  assert.deepEqual(contract.STANDARD_GRINDS, ['Whole Bean', 'Filter']);
+  assert.equal(contract.grindLabel('Whole Bean'), '홀빈');
+  assert.equal(contract.grindLabel('Filter'), '분쇄');
+  assert.equal(contract.grindChoice('Espresso'), 'Filter');
+  assert.equal(contract.normalizeGrind('Espresso'), 'Espresso');
+  assert.equal(contract.grindLabel('Espresso', true), '분쇄 (기존 에스프레소)');
+  const mocks = { ...uiMocks, '@/components/CartProvider': { useCart: () => ({ addToCart: () => true }) } };
+  const p = product();
+  for (const [file,name] of [['components/ProductPurchase.tsx','ProductPurchase'], ['components/ShopCatalog.tsx','ShopCatalog']]) {
+    const C = load(file,mocks)[name];
+    const html = renderToStaticMarkup(React.createElement(C,{ product:p, products:[p] }));
+    assert.match(html,/홀빈/); assert.match(html,/분쇄/);
+    assert.doesNotMatch(html,/에스프레소|핸드드립|value="Espresso"/);
+  }
+});
+
 test('Shop/PDP default to available 400g; ProductCard price and size match, including all sold out', () => {
   const p = product(); p.variants[0].stock=0;
   assert.equal(products.defaultProductVariant(p).size,'400g');
@@ -299,7 +317,7 @@ test('orders RPC contract, mock pending → paid, size deduction once, success r
   assert.equal(db.state.calls.filter((c)=>c.name==='finalize_paid_order').length,1);
   const Admin=load('app/admin/orders/[id]/page.tsx',{...uiMocks,'@/lib/supabase/server':{createClient:async()=>db.client},'@/components/OrderStatusSelect':{OrderStatusSelect:()=>null},'@/components/AdminStatusBadge':{StatusBadge:({value})=>React.createElement('span',null,value)}}).default;
   const html=renderToStaticMarkup(await Admin({params:Promise.resolve({id:ORDER_ID})}));
-  for(const expected of ['Product A','150g','Whole Bean','Filter','Qty 2','paid','Tester','101호','문 앞','39,000','3,000','42,000'])assert.ok(html.includes(expected),expected);
+  for(const expected of ['Product A','150g','홀빈','분쇄','Qty 2','paid','Tester','101호','문 앞','39,000','3,000','42,000'])assert.ok(html.includes(expected),expected);
 });
 
 test('confirmation blocks changed variant price/status/stock, forged amount/token and unavailable settings before mock approval',async()=>{
@@ -398,7 +416,7 @@ test('success clears cart only for paid response and shows local delivery; failu
     const C=load('app/checkout/success/page.tsx',{...uiMocks,react:h.api,'next/navigation':{useSearchParams:()=>params},'@/components/CartProvider':{useCart:()=>({clear:()=>clears++})}}).default;
     h.render(C);await h.effects();const tree=h.render(C);
     assert.equal(clears,status==='paid'?1:0);
-    if(status==='paid'){assert.match(text(tree),/CASA LOCAL DELIVERY/);assert.match(text(tree),/TM-TEST/);assert.match(text(tree),/39,000/);assert.match(text(tree),/Product A · 150g · Filter/);}
+    if(status==='paid'){assert.match(text(tree),/CASA LOCAL DELIVERY/);assert.match(text(tree),/TM-TEST/);assert.match(text(tree),/39,000/);assert.match(text(tree),/Product A · 150g · 분쇄/);}
     else assert.match(text(tree),/결제를 완료하지 못했습니다/);
   }
   const h=hooks();sessionStorage.setItem('tominiko-payment-order-id',ORDER_ID);let failure;

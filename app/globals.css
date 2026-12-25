@@ -3843,3 +3843,7 @@ html:has(.home-chrome), body:has(.home-chrome) {
   min-height: 0;
   overflow: hidden;
 }
+
+/* Whole bean and ground are two equally sized purchase choices. */
+.option-grid-bean-grind { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.option-grid-bean-grind button { min-height: 47px; font-size: 13px; }
