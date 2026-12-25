@@ -71,6 +71,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/terms">이용약관</Link>
             <Link href="/privacy">개인정보처리방침</Link>
             <Link href="/shipping-returns">배송 · 교환 · 환불</Link>
+            <Link href="/faq">자주 묻는 질문</Link>
           </nav>
         </footer>}>
           {children}
