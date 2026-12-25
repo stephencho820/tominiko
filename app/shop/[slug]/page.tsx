@@ -119,6 +119,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <div className="pdp-brew-grid">{([["원두",brew.brewing_dose],["물",brew.brewing_water],["온도",brew.brewing_temperature],["분쇄도",brew.brewing_grind],["추출 시간",brew.brewing_time]] as [string,string | null | undefined][]).filter(([,value])=>Boolean(value)).map(([label,value])=><div className="pdp-brew-item" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div></div>
       </section>}
     </div>
+    <div className="mx-auto max-w-[1200px] px-5 py-6 md:px-12"><Link href="/faq" className="inline-flex min-h-11 items-center text-sm text-[var(--muted)] underline underline-offset-4">원두 · 주문 · 배송 자주 묻는 질문 ↗</Link></div>
     <ProductReviews productId={product.id} initialReviews={reviewData.reviews} stats={reviewData.stats} allowGuests={reviewData.allowGuests} user={reviewData.user}/>
     {related.length > 0 && <section className="related-products"><p className="section-label">YOU MAY ALSO LIKE</p><div>{related.map((item) => <ProductCard product={item} key={item.id}/>)}</div></section>}
   </main>;
