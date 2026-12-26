@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageCircle } from "lucide-react";
+import { CircleHelp, MessageCircle } from "lucide-react";
 import { BUSINESS_INFO } from "@/lib/site";
 import { ChristmasWrappingPopup } from "@/components/ChristmasWrappingPopup";
 import { Header } from "@/components/Header";
+
+const supportButton = "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-[90] inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#0c221a] px-4 text-xs font-semibold shadow-lg hover:bg-[#204637] focus-visible:outline-white";
+const supportText = { color: "#faf4e8" };
 
 export function SiteChrome({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
   const pathname = usePathname();
@@ -29,15 +32,15 @@ export function SiteChrome({ children, footer }: { children: React.ReactNode; fo
       href={BUSINESS_INFO.contactUrl}
       target="_blank"
       rel="noopener noreferrer"
-      style={{ color: "#faf4e8" }}
-      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[90] inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#0c221a] px-4 text-xs font-semibold shadow-lg hover:bg-[#204637] focus-visible:outline-white"
+      style={supportText}
+      className={`${supportButton} right-4`}
     >
       <MessageCircle size={17} aria-hidden="true" />
       카카오톡 문의
     </a>
   );
   if (pathname === "/") {
-    return <><ChristmasWrappingPopup key="christmas" /><div className="home-chrome"><Header />{children}<Link href="/faq" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[80] inline-flex min-h-11 items-center rounded-full border border-white/25 bg-[#0c221a]/90 px-4 text-xs font-medium text-[#faf4e8] hover:bg-[#204637] focus-visible:outline-white">자주 묻는 질문</Link>{chat}</div></>;
+    return <><ChristmasWrappingPopup key="christmas" /><div className="home-chrome"><Header />{children}<Link href="/faq" style={supportText} className={`${supportButton} left-4`}><CircleHelp size={17} aria-hidden="true" />자주 묻는 질문</Link>{chat}</div></>;
   }
   return <><ChristmasWrappingPopup key="christmas" /><Header /><div className="site-shell">{children}</div>{footer}{chat}</>;
 }
