@@ -1447,7 +1447,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .empty-bag p { font-size: clamp(27px, 4vw, 43px); letter-spacing: -.035em; }
 .purchase-button { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 30px; padding: 16px 19px; font: 700 10px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
 .cart-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: clamp(45px, 7vw, 90px); padding-top: 38px; align-items: start; }
-.cart-list { border-top: 1px solid var(--line); }
 .cart-item { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 28px; padding: 28px 0; border-bottom: 1px solid var(--line); }
 .cart-image { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; color: var(--muted); font: 700 9px/1.4 "Avenir Next", Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .cart-image img { width: 100%; height: 100%; object-fit: cover; }
@@ -1522,6 +1521,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 
 @media (max-width: 800px) {
   .cart-layout, .checkout-layout { grid-template-columns: 1fr; gap: 35px; }
+  .cart-layout { padding-top: 0; }
   .cart-totals, .checkout-summary { position: static; }
   .checkout-summary { display: flex; flex-direction: column; }
   .checkout-summary .order-summary-inner { order: 1; }
@@ -3436,8 +3436,11 @@ body:has(.admin-shell) {
 /* Persistent storefront navigation and cart feedback */
 .site-header { position: fixed !important; top: 0; left: 0; right: 0; width: 100%; z-index: 100 !important; }
 body:has(> .site-header) { padding-top: 72px; }
-.site-cart-toast { position: absolute; top: calc(100% + 8px); right: clamp(12px,3vw,48px); display:flex; align-items:center; gap:14px; padding:12px 16px; border:1px solid var(--line); background:var(--paper); box-shadow:0 8px 24px #211d1826; font: 11px/1.4 "Avenir Next",sans-serif; }
-.site-cart-toast a { white-space:nowrap; text-decoration:underline; }
+.site-cart-toast { position: absolute; top: calc(100% + 8px); right: clamp(12px,3vw,48px); display:flex; align-items:center; gap:14px; padding:12px 16px; border:1px solid var(--line); background:var(--paper); color:var(--ink); box-shadow:0 8px 24px #211d1826; font: 500 13px/1.5 "Avenir Next",sans-serif; }
+.site-cart-toast > span { min-width:0; overflow-wrap:anywhere; }
+.site-cart-toast small { color:var(--muted); font-size:12px; }
+.site-cart-toast a { flex:none; color:var(--ink); white-space:nowrap; text-decoration:underline; text-underline-offset:3px; font-weight:600; }
+.site-header .site-cart-toast a:focus-visible { outline-color:var(--ink); }
 .checkout-payment-method { display:flex; flex-wrap:wrap; gap:12px; margin:18px 0; border:0; padding:0; font: 12px/1.5 "Avenir Next",sans-serif; }
 .checkout-payment-method legend { margin-bottom:8px; font-weight:700; }
 .checkout-payment-method label { display:flex; align-items:center; gap:7px; padding:10px 13px; border:1px solid var(--line); cursor:pointer; }
