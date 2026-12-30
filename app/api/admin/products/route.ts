@@ -34,7 +34,7 @@ function validate(payload: Record<string, unknown>) {
     try { synchronizeProductPricing(payload); } catch (error) { return error instanceof Error ? error.message : "invalid variants"; }
   }
   if ("sales_channels" in payload && (!Array.isArray(payload.sales_channels) || payload.sales_channels.length < 1 || payload.sales_channels.some((channel) => !["online", "tasting_room"].includes(String(channel))))) return "invalid sales_channels";
-  if ("gallery_images" in payload && (!Array.isArray(payload.gallery_images) || payload.gallery_images.length > (payload.product_format === "merchandise" ? 5 : 1) || payload.gallery_images.some((url) => typeof url !== "string" || !url.trim()))) return payload.product_format === "merchandise" ? "추가 사진은 최대 5장까지 등록할 수 있습니다." : "콘셉트사진은 1장만 등록할 수 있습니다.";
+  if ("gallery_images" in payload && (!Array.isArray(payload.gallery_images) || payload.gallery_images.length > (payload.product_format === "merchandise" ? 6 : 1) || payload.gallery_images.some((url) => typeof url !== "string" || !url.trim()))) return payload.product_format === "merchandise" ? "추가 사진은 최대 6장까지 등록할 수 있습니다." : "콘셉트사진은 1장만 등록할 수 있습니다.";
   if (Array.isArray(payload.gallery_images) && payload.gallery_images.includes(payload.image_url)) return "대표사진과 콘셉트사진에 서로 다른 사진을 선택해 주세요.";
   if (Array.isArray(payload.gallery_images) && new Set(payload.gallery_images).size !== payload.gallery_images.length) return "중복된 사진을 제거해 주세요.";
   if ("discovery_tags" in payload && (!Array.isArray(payload.discovery_tags) || payload.discovery_tags.some((tag) => typeof tag !== "string" || !discoveryTags.has(tag)))) return "discovery_tags contains an invalid tag";

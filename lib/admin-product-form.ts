@@ -19,7 +19,7 @@ export function validateProductForm(form: Record<string, unknown>): string | nul
     if (!Number.isSafeInteger(variant.stock) || variant.stock < 0 || variant.stock > 2147483647) return `${variant.size} 재고는 0 이상의 정수여야 합니다.`;
   }
   const gallery = form.gallery_images;
-  if (gallery !== undefined && (!Array.isArray(gallery) || gallery.length > (format === "merchandise" ? 5 : 1) || gallery.some((url) => typeof url !== "string" || !url.trim()))) return format === "merchandise" ? "추가 사진은 최대 5장까지 등록할 수 있습니다." : "콘셉트사진은 1장만 등록할 수 있습니다.";
+  if (gallery !== undefined && (!Array.isArray(gallery) || gallery.length > (format === "merchandise" ? 6 : 1) || gallery.some((url) => typeof url !== "string" || !url.trim()))) return format === "merchandise" ? "추가 사진은 최대 6장까지 등록할 수 있습니다." : "콘셉트사진은 1장만 등록할 수 있습니다.";
   if (Array.isArray(gallery) && gallery.length > 0 && typeof form.image_url === "string" && gallery.includes(form.image_url)) return "대표사진과 콘셉트사진에 서로 다른 사진을 선택해 주세요.";
   if (Array.isArray(gallery) && new Set(gallery).size !== gallery.length) return "중복된 사진을 제거해 주세요.";
   if (form.todays_roast && (format !== "beans" || form.status !== "active" || variants.reduce((sum, variant) => sum + variant.stock, 0) <= 0)) return "오늘의 로스트는 Active 상태의 원두 상품 중 재고가 있는 상품만 선택할 수 있습니다.";

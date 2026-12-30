@@ -80,7 +80,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
     sweetness: product?.sweetness ?? 3,
     body: product?.body ?? 3,
     discovery_tags: product?.discovery_tags ?? [],
-    gallery_images: (product?.gallery_images ?? []).slice(0, product?.product_format === "merchandise" ? 5 : 1),
+    gallery_images: (product?.gallery_images ?? []).slice(0, product?.product_format === "merchandise" ? 6 : 1),
     sales_channels: product?.sales_channels?.length ? product.sales_channels : ["online"],
     variants: initialVariants(product),
   }));
@@ -154,7 +154,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
       const images = [...((current.gallery_images as string[] | undefined) ?? [])];
       if (url.trim()) images[index] = url.trim();
       else images.splice(index, 1);
-      return { ...current, gallery_images: images.filter(Boolean).slice(0, current.product_format === "merchandise" ? 5 : 1) };
+      return { ...current, gallery_images: images.filter(Boolean).slice(0, current.product_format === "merchandise" ? 6 : 1) };
     });
   }
   function chooseFormat(value: ProductFormat) {
@@ -196,7 +196,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
       discovery_tags: isMerch ? [selectedTags.includes("커피 용품") ? "커피 용품" : "굿즈"] : isCoffeeBag
         ? [...new Set([...selectedTags, "커피백"])]
         : selectedTags.filter((tag) => tag !== "커피백"),
-      gallery_images: galleryImages.map(url => url.trim()).filter(Boolean).slice(0, isMerch ? 5 : 1),
+      gallery_images: galleryImages.map(url => url.trim()).filter(Boolean).slice(0, isMerch ? 6 : 1),
     };
     try {
       const response = await fetch("/api/admin/products", {
@@ -350,7 +350,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
 
       <section className="admin-panel">
         <p className="eyebrow">04 · PHOTOS</p>
-        <h2>상품 사진 (최대 {isMerch ? 6 : 2}장)</h2>
+        <h2>상품 사진 (최대 {isMerch ? 7 : 2}장)</h2>
         <p className="admin-panel-help">
           대표사진은 SHOP의 첫 화면에, 콘셉트사진은 상품 상세의 두 번째 사진에 표시됩니다.
           PC에서는 상품 카드에 마우스를 올리면 콘셉트사진을 보여줍니다.
@@ -372,7 +372,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
             <ImageUpload label={conceptImage ? "콘셉트사진 교체" : "콘셉트사진 업로드"} onUploaded={(url) => setGalleryImage(0, url)} onUploadingChange={onUploadingChange} />
             {Boolean(conceptImage) && <button type="button" className="admin-photo-remove" onClick={() => setGalleryImage(0, "")}>콘셉트사진 제거</button>}
           </div>
-          {isMerch && Array.from({ length: Math.min(4, galleryImages.length) }, (_, index) => index + 1).map(index => (
+          {isMerch && Array.from({ length: Math.min(5, galleryImages.length) }, (_, index) => index + 1).map(index => (
             <div className="admin-product-photo-slot" key={index}>
               <strong>{String(index + 2).padStart(2, "0")} · 추가 사진</strong>
               <div className="admin-product-photo-preview">
