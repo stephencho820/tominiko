@@ -34,8 +34,7 @@
 .club-flow-description { color: var(--club-muted); margin: 12px 0 0; font-size: 14px; line-height: 1.75; word-break: keep-all; }
 .club-flow-welcome { text-align: center; }
 .club-flow-welcome .club-flow-panel { max-width: 430px; }
-.club-flow-seal { display: grid; place-content: center; justify-items: center; gap: 12px; width: 140px; height: 140px; margin: 0 auto 28px; border: 1px solid #9da99c; border-radius: 50%; background: #e6eae0; box-shadow: 0 0 0 8px #eff0e9; }
-.club-flow-seal span { font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+.club-flow-seal { display: grid; place-content: center; justify-items: center; width: 150px; margin: 0 auto 20px; }
 .club-flow-choices { display: grid; gap: 9px; border: 0; padding: 0; margin: 24px 0 0; min-width: 0; }
 .club-flow-choice { display: flex; align-items: center; gap: 14px; position: relative; min-height: 76px; border: 1px solid var(--club-line); background: #fffdfa; border-radius: 9px; padding: 13px 15px; cursor: pointer; transition: border-color .15s, background .15s; }
 .club-flow-choice:hover { border-color: #829381; }
@@ -80,7 +79,7 @@
 }
 @media (max-height: 680px) {
   .club-flow-body { align-items: flex-start; padding-block: 21px; }
-  .club-flow-seal { width: 108px; height: 108px; margin-bottom: 20px; }
+  .club-flow-seal { width: 112px; margin-bottom: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .club-flow-panel { animation: none; } .club-flow-choice { transition: none; } }
 
@@ -91,11 +90,6 @@
 .club-flow-recommended { font-size: 10px; font-weight: 700; color: #fff; background: #355341; padding: 3px 7px; border-radius: 4px; white-space: nowrap; }
 .club-flow-plan-note { margin-top: 12px; color: var(--club-muted); font-size: 12px; line-height: 1.6; }
 .club-flow-plans { margin-top: 18px; }
-
-.club-flow .club-flow-zero-mark { display: block; font-size: 50px; font-weight: 500; line-height: 1; letter-spacing: -.055em; }
-.club-flow-seal { gap: 9px; }
-.club-flow-seal span { font-size: 8px; letter-spacing: .12em; white-space: nowrap; }
-@media (max-height: 680px) { .club-flow .club-flow-zero-mark { font-size: 38px; } .club-flow-seal span { font-size: 7px; letter-spacing: .06em; } }
 
 .club-flow-combo-rec { margin-top: 18px; padding: 13px 15px; background: #e9eee5; border: 1px solid #c9d5c8; border-radius: 8px; display:flex; align-items:center; justify-content:space-between; gap: 12px; }
 .club-flow-combo-rec > div { display: grid; gap: 5px; }
@@ -120,3 +114,12 @@
 .club-flow-combo-total strong { font-size:25px; font-weight:650; }
 .club-flow-combo-total p { font-size:12px; color: var(--club-muted); margin-top:3px; }
 @media (max-height:680px) { .club-flow-combo-rec { margin-top:12px; padding:10px 13px; } .club-flow-bags,.club-flow-frequencies {margin-top:12px;} .club-flow-bag-row {min-height:48px;} .club-flow-combo-total { margin-top:10px; padding-top:8px; } }
+
+.club-flow-logo-image { width: 100%; height: auto; display: block; }
+.club-flow-intro-note { margin-top: 20px; color: var(--club-muted); font-size: 12px; }
+.club-flow-choice:has(input[name="taste"]), .club-flow-choice:has(input[name="cups"]) { min-height: 60px; }
+.club-flow-combo-rec { padding: 10px 12px; }
+.club-flow-combo-rec > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.club-flow-combo-rec button:disabled { border-color: transparent; color: var(--club-muted); cursor: default; }
+.club-flow-bags legend small { color: var(--club-muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
+.club-flow-combo-total p .club-flow-basis { font-size: 11px; color: var(--club-muted); }
