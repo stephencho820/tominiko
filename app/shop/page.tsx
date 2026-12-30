@@ -18,8 +18,9 @@ export async function generateMetadata(
 
 export default async function Shop() {
   const products = await getProducts({ activeOnly: true });
-  return <main className="shop-page shop-page-new" aria-label="원두 쇼핑">
+  return <main className="shop-page shop-page-new" aria-label="원두 및 굿즈 쇼핑">
     <WelcomeBenefitBanner />
     <ShopCatalog products={products} />
   </main>;
 }
+

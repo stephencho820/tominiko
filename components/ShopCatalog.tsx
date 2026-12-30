@@ -44,8 +44,9 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
   const [imageRevealed, setImageRevealed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isCoffeeBag = product.product_format === "coffee_bag";
-  const notes = tastingNotes(product).join(" · ") || (isCoffeeBag ? "커피백 1개 · 분쇄 원두 10g" : "");
-  const hover = isCoffeeBag ? { label: "COFFEE BAG", color: "#8D775E" } : productHoverLabel(product);
+  const isMerch = product.product_format === "merchandise";
+  const notes = isMerch ? product.short_description : tastingNotes(product).join(" · ") || (isCoffeeBag ? "커피백 1개 · 분쇄 원두 10g" : "");
+  const hover = isMerch ? {label: "CASA GOODS", color: "#807362"} : isCoffeeBag ? { label: "COFFEE BAG", color: "#8D775E" } : productHoverLabel(product);
   const hoverNotes = tastingNotes(product).filter(Boolean).slice(0, 3).join(" · ");
   const primaryImage = productImage(product);
   const conceptImage = product.gallery_images?.[0] && product.gallery_images[0] !== primaryImage ? product.gallery_images[0] : null;
@@ -64,7 +65,7 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
     event.preventDefault();
     event.stopPropagation();
     if (!variant || (isCoffeeBag && !coffeeBagFlavor)) return;
-    const didAdd = addToCart({ product, variantId: variant.id, weight: variant.size, grind: product.product_format === "coffee_bag" ? "Filter" : grind, coffeeBagFlavor, quantity: 1, unitPrice: salePrice });
+    const didAdd = addToCart({ product, variantId: variant.id, weight: variant.size, grind: isMerch ? "None" : isCoffeeBag ? "Filter" : grind, coffeeBagFlavor, quantity: 1, unitPrice: salePrice });
     if (!didAdd) return;
     setAdded(true);
     if (timer.current) clearTimeout(timer.current);
@@ -87,7 +88,7 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
         <select aria-label={isCoffeeBag ? "커피백 구성" : "Size"} value={size} onChange={(event) => chooseSize(event.target.value)}>{sizes.map((value) => <option key={value} value={value}>{value}</option>)}</select>
         {isCoffeeBag
           ? <select aria-label="커피백 맛" value={coffeeBagFlavor ?? ""} onChange={(event) => { const value = event.target.value; setCoffeeBagFlavor(isCoffeeBagFlavor(value) ? value : undefined); setAdded(false); }}><option value="">맛 선택</option>{COFFEE_BAG_FLAVORS.map((flavor) => <option key={flavor}>{flavor}</option>)}</select>
-          : <select aria-label="원두 선택" value={grind} onChange={(event) => setGrind(event.target.value as Grind)}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{grindLabel(value)}</option>)}</select>}
+          : !isMerch && <select aria-label="원두 선택" value={grind} onChange={(event) => setGrind(event.target.value as Grind)}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{grindLabel(value)}</option>)}</select>}
       </div>
       <div className="catalog-buy"><strong className="catalog-price">{salePrice < regularPrice && <del>₩{regularPrice.toLocaleString("ko-KR")}</del>}<span>₩{salePrice.toLocaleString("ko-KR")}</span></strong>
         <button type="button" onClick={addProduct} disabled={!variant?.available || variant.stock < 1 || (isCoffeeBag && !coffeeBagFlavor)} aria-live="polite" className={added ? "cart-added" : ""}><ShoppingBag size={15} />{variant?.available && variant.stock > 0 ? added ? "✓ 담았어요" : isCoffeeBag && !coffeeBagFlavor ? "맛을 선택해 주세요" : "장바구니 추가" : "SOLD OUT"}</button>
@@ -139,11 +140,12 @@ export function ShopCatalog({ products }: { products: Product[] }) {
   return <section className="shop-catalog" aria-label="Coffee catalog">
     <div className="catalog-toolbar">
       <div className="category-tabs">{availableCategories.map((item) => <button type="button" key={item.value} aria-pressed={category === item.value} onClick={() => selectCategory(item.value)}>{item.label}<small>{item.count}</small></button>)}<Link href="/subscription" className="catalog-subscription-tab">구독</Link></div>
-      <div className="catalog-controls"><span className="catalog-count">{shown.length} COFFEE{shown.length === 1 ? "" : "S"}</span><select aria-label="상품 정렬" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">추천순</option><option value="new">신상품순</option><option value="low">가격 낮은순</option><option value="high">가격 높은순</option></select>
+      <div className="catalog-controls"><span className="catalog-count">{shown.length} 상품</span><select aria-label="상품 정렬" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">추천순</option><option value="new">신상품순</option><option value="low">가격 낮은순</option><option value="high">가격 높은순</option></select>
         <div className="view-controls" aria-label="보기 방식">{([["grid", Grid2X2], ["list", List], ["large", Rows3]] as const).map(([value, Icon]) => <button title={value} aria-label={`${value} view`} aria-pressed={view === value} type="button" key={value} onClick={() => setView(value)}><Icon size={17} /></button>)}</div>
       </div>
     </div>
     <div className={`catalog-products catalog-products--${view}`}>{shown.map((product) => <CatalogCard key={product.id} product={product} view={view} />)}</div>
-    {!shown.length && <p className="shop-empty">현재 이 카테고리에 준비된 커피가 없습니다.</p>}
+    {!shown.length && <p className="shop-empty">현재 이 카테고리에 준비된 상품이 없습니다.</p>}
   </section>;
 }
+

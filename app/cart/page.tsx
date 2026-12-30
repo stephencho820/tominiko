@@ -25,7 +25,7 @@ export default function CartPage() {
     <main className="purchase-page cart-page">
       <header className="purchase-heading">
         <div>
-          <p className="section-label"><span className="lang-ko">선택한 원두</span><span className="lang-en">Your selection</span></p>
+          <p className="section-label"><span className="lang-ko">선택한 상품</span><span className="lang-en">Your selection</span></p>
         </div>
         <p className="purchase-count">{itemCount} <span className="lang-ko">개</span><span className="lang-en">items</span></p>
       </header>
@@ -33,7 +33,7 @@ export default function CartPage() {
       {(refreshError || settingsError) && <p role="alert" className="submit-error">{refreshError || settingsError}{refreshError && <button type="button" onClick={() => { void refreshCart().catch(() => undefined); }}>다시 확인</button>}</p>}
       {!items.length ? (
         <section className="empty-bag" aria-live="polite">
-          <p><span className="lang-ko">아직 담긴 커피가 없습니다.</span><span className="lang-en">Your bag is ready for something good.</span></p>
+          <p><span className="lang-ko">아직 담긴 상품이 없습니다.</span><span className="lang-en">Your bag is ready for something good.</span></p>
           <Link href="/shop" className="button-primary purchase-button"><span>쇼핑 계속하기</span><span>→</span></Link>
         </section>
       ) : (
@@ -46,13 +46,13 @@ export default function CartPage() {
                 </div>
                 <div className="cart-item-main">
                   <div className="cart-item-title">
-                    <div><p className="section-label">Tominiko Coffee</p><h2>{item.product.name}</h2></div>
+                    <div><p className="section-label">{item.product.product_format === "merchandise" ? "Casa Goods" : "Tominiko Coffee"}</p><h2>{item.product.name}</h2></div>
                     <button type="button" className="cart-remove" onClick={() => removeFromCart(cartItemKey(item))} aria-label={`${item.product.name} remove`}><X size={16} /><span><span className="lang-ko">삭제</span><span className="lang-en">Remove</span></span></button>
                   </div>
                   <div className="cart-options">
                     <label><span><span className="lang-ko">옵션</span><span className="lang-en">Variant</span></span><select value={item.variantId} onChange={(event) => updateOptions(index, { variantId: event.target.value })}>{productVariants(item.product).map((variant) => <option disabled={!variant.available || variant.stock < 1} key={variant.id} value={variant.id}>{variant.size}{variant.stock < 1 ? " · Sold out" : ""}</option>)}</select></label>
                     {item.product.product_format === "coffee_bag" && <label>맛<select value={item.coffeeBagFlavor ?? ""} onChange={(event) => { const value = event.target.value; if (isCoffeeBagFlavor(value)) updateOptions(index, { coffeeBagFlavor: value }); }}><option value="" disabled>맛 선택</option>{COFFEE_BAG_FLAVORS.map((flavor) => <option key={flavor}>{flavor}</option>)}</select></label>}
-                    {item.product.product_format !== "coffee_bag" && <label>원두 선택<select aria-label="원두 선택" value={grindChoice(item.grind)} onChange={(event) => updateOptions(index, { grind: event.target.value as typeof item.grind })}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{grindLabel(value)}</option>)}</select>{item.grind === "Espresso" && <small>이전 분쇄 요청 유지</small>}</label>}
+                    {item.product.product_format !== "coffee_bag" && item.product.product_format !== "merchandise" && <label>원두 선택<select aria-label="원두 선택" value={grindChoice(item.grind)} onChange={(event) => updateOptions(index, { grind: event.target.value as typeof item.grind })}>{STANDARD_GRINDS.map((value) => <option key={value} value={value}>{grindLabel(value)}</option>)}</select>{item.grind === "Espresso" && <small>이전 분쇄 요청 유지</small>}</label>}
                   </div>
                   <div className="cart-item-footer">
                     <div className="quantity-control" aria-label="Quantity selector">
@@ -81,3 +81,4 @@ export default function CartPage() {
     </main>
   );
 }
+

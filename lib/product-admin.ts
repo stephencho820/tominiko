@@ -1,7 +1,7 @@
 import { validateVariants, type ProductFormat } from "@/lib/product-contract";
 
 export function synchronizeProductPricing(payload: Record<string, unknown>) {
-  const format: ProductFormat = payload.product_format === "coffee_bag" ? "coffee_bag" : payload.product_format === "bundle" ? "bundle" : "beans";
+  const format: ProductFormat = payload.product_format === "coffee_bag" ? "coffee_bag" : payload.product_format === "bundle" ? "bundle" : payload.product_format === "merchandise" ? "merchandise" : "beans";
   const variants = validateVariants(payload.variants, format);
   if (format === "beans") {
     for (const variant of variants) {
@@ -22,3 +22,4 @@ export function synchronizeProductPricing(payload: Record<string, unknown>) {
   payload.variants = variants;
   return payload;
 }
+

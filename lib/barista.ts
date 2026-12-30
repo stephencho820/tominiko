@@ -1,6 +1,6 @@
 import { getProducts } from "@/services/products";
 export async function onlineCoffee() {
-  return (await getProducts({ activeOnly: true })).filter(p => !p.sales_channels || p.sales_channels.includes("online"));
+  return (await getProducts({ activeOnly: true })).filter(p => p.product_format !== "merchandise" && (!p.sales_channels || p.sales_channels.includes("online")));
 }
 export const fields = {
   roasting: "로스팅 일정과 주문 마감", roastUntil: "일정 게시 종료일",
@@ -12,3 +12,4 @@ export const defaults: Record<string,string> = {
   start: "2026-12-13", end: "2026-12-25",
   brand: "Casa di Stefano는 Zero Degrees 이름으로 커피를 로스팅합니다."
 };
+

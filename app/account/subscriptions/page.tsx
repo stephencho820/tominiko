@@ -16,7 +16,7 @@ async function requestSubscription(form: FormData) {
   const size = String(form.get("size") ?? "");
   const grind = normalizeGrind(form.get("grind"));
   const frequency = Number(form.get("frequency_weeks"));
-  if (!["150g","400g"].includes(size) || !grind || ![2,4].includes(frequency)) redirect("/account/subscriptions?error=invalid");
+  if (!["150g","400g"].includes(size) || (!grind || grind === "None") || ![2,4].includes(frequency)) redirect("/account/subscriptions?error=invalid");
   const { data: product } = await supabase.from("products").select("*").eq("id",productId).eq("status","active").maybeSingle();
   if (!product || !productVariants(product as Product).some(v => v.size === size && v.available)) redirect("/account/subscriptions?error=unavailable");
   const { error } = await supabase.from("coffee_subscriptions").insert({ user_id: user.id, product_id: productId, size, grind, frequency_weeks: frequency, status: "requested" });
@@ -29,7 +29,7 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const [{ data: products }, { data: subscriptions }, params] = await Promise.all([
-    supabase.from("products").select("*").eq("status","active").order("display_order"),
+    supabase.from("products").select("*").eq("status","active").eq("product_format","beans").order("display_order"),
     supabase.from("coffee_subscriptions").select("id,product_id,size,grind,frequency_weeks,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
     searchParams,
   ]);
@@ -52,3 +52,4 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
     <section className="mt-12"><h2 className="text-2xl">내 구독 신청 내역</h2><div className="mt-4 divide-y divide-[var(--line)]">{subscriptions?.length ? subscriptions.map(s => <article key={s.id} className="py-5"><strong>{names.get(s.product_id) ?? "커피"} · {s.size}</strong><p className="mt-1 text-sm text-[var(--muted)]">{grindLabel(s.grind, true)} · {s.frequency_weeks}주 · {s.status}</p></article>) : <p className="py-6 text-[var(--muted)]">아직 신청 내역이 없습니다.</p>}</div></section>
   </main>;
 }
+

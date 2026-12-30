@@ -51,6 +51,7 @@ export default async function AdminProducts() {
                     <p>{product.name}{product.origin ? " · " + product.origin : ""}</p>
                   </div>
                   <div className="admin-product-badges">
+                    {product.product_format === "merchandise" && <span className="admin-badge">굿즈</span>}
                     <span className="admin-badge">{statusLabel[product.status ?? "active"] ?? "상태 확인"}</span>
                     {product.todays_roast && <span className="admin-badge admin-badge-feature">오늘의 커피</span>}
                   </div>
@@ -76,6 +77,7 @@ export default async function AdminProducts() {
                     stock={product.stock_quantity}
                     status={product.status}
                     todaysRoast={product.todays_roast}
+                    allowRoast={product.product_format == null || product.product_format === "beans"}
                   />
                   <ProductDeleteButton id={product.id} name={product.name} />
                 </details>
@@ -91,3 +93,4 @@ export default async function AdminProducts() {
     </main>
   );
 }
+

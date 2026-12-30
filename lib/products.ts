@@ -35,6 +35,7 @@ function coffeeArtwork(product: Product) {
 export const productImage = (product: Product) => {
   const image = product.primary_image_url || product.image_url || product.thumbnail_url;
   if (image && !image.includes("images.unsplash.com/")) return image;
+  if (product.product_format === "merchandise") return "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 960"><rect width="800" height="960" fill="#eeeae2"/><text x="400" y="480" text-anchor="middle" fill="#807362" font-size="28">CASA GOODS</text></svg>');
   return coffeeArtwork(product);
 };
 export const tastingNotes = (product: Product) => (product.tasting_notes ?? "").split(/[,/·]/).map((note) => note.trim()).filter(Boolean);
@@ -105,3 +106,4 @@ export function defaultProductVariant(product: Product, preferredSize = "150g", 
     ?? variants.find((variant) => variant.size === normalizeProductSize(preferredSize))
     ?? variants[0];
 }
+
