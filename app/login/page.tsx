@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthMode = "sign-in" | "sign-up";
@@ -126,11 +127,11 @@ export default function Login() {
 	return (
 		<main className={isClub ? "mx-auto min-h-dvh max-w-md px-6 py-10 text-center md:py-16" : "mx-auto max-w-md px-6 py-20 text-center md:py-24"}>
 			{isClub && <Link href="/shop" className="mb-8 block text-left text-sm text-[#294638]">← 숍으로 돌아가기</Link>}
-			{isClub && <div className="mb-3 text-5xl font-medium leading-none tracking-tight text-[#294638]" aria-hidden="true">0°</div>}
+			{isClub && <Image src="/images/zero-degrees-club-mark.png" width={628} height={771} alt="" unoptimized priority className="mx-auto mb-2 h-auto w-[76px]" />}
 			<p className="eyebrow">{isClub ? "ZERO DEGREES CLUB" : "Casa di Stefano"}</p>
-			<h1 className={isClub ? "mt-5 text-2xl font-medium leading-snug" : "mt-5 text-5xl"}>{isClub ? (isSignUp ? "Zero Degrees Club에 가입하세요." : "나만의 커피 루틴을 시작하세요.") : isSignUp ? "Make yourself at home." : "Welcome back."}</h1>
+			<h1 className={isClub ? "mt-5 text-2xl font-medium leading-snug" : "mt-5 text-5xl"}>{isClub ? (isSignUp ? "회원가입" : "구독을 시작하세요.") : isSignUp ? "Make yourself at home." : "Welcome back."}</h1>
 			<p className={isClub ? "mt-4 text-sm leading-6 text-[#526457]" : "mt-5 text-[#684c38]"}>
-				{isClub ? "구독 신청과 관리를 위해 로그인 또는 회원가입이 필요합니다." : isSignUp ? "Create an account for your coffee home." : "Sign in to follow your coffee home."}
+				{isClub ? "회원 전용 구독 서비스입니다." : isSignUp ? "Create an account for your coffee home." : "Sign in to follow your coffee home."}
 			</p>
 
 			<div className="mt-10 grid grid-cols-2 border-b border-[var(--line)]">

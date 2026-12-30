@@ -1,6 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { notifyAdminsOfNewSubscription } from "@/lib/order-notifications";
 import { compositionForWeight } from "@/lib/subscription-plans";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,8 +18,9 @@ export async function requestSubscription(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/subscription/login?next=" + encodeURIComponent(review));
-  const { error } = await supabase.from("coffee_subscriptions").insert({ user_id: user.id, coffee_preference: preference, frequency_weeks: frequency, weight_grams: weight, status: "requested" });
-  if (error) redirect(review + "&error=save");
+  const { data: saved, error } = await supabase.from("coffee_subscriptions").insert({ user_id: user.id, coffee_preference: preference, frequency_weeks: frequency, weight_grams: weight, status: "requested" }).select("id").single();
+  if (error || !saved) redirect(review + "&error=save");
+  after(() => notifyAdminsOfNewSubscription(saved.id));
   revalidatePath("/subscription");
   redirect("/subscription?requested=1");
 }

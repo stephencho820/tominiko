@@ -1,4 +1,5 @@
 import tls from "node:tls";
+import { compositionLabel, SUBSCRIPTION_TASTE_NAMES } from "@/lib/subscription-plans";
 import { createServiceClient } from "@/lib/supabase/service";
 import { formatAdminOrderEmail, type OrderEmailData, type OrderEmailItem } from "@/lib/order-email-content";
 
@@ -146,5 +147,51 @@ export async function notifyAdminsOfNewOrder(order: { id: string }) {
   } catch (error) {
     // Avoid logging order contents or customer PII from a failed notification.
     console.error("Admin Gmail notification failed:", error instanceof Error ? error.message : "Unknown error");
+  }
+}
+
+/** Notify the existing admin mailing list only after a subscription request is saved. */
+export async function notifyAdminsOfNewSubscription(subscriptionId: string) {
+  if (!process.env.GMAIL_SMTP_USER || !process.env.GMAIL_APP_PASSWORD) {
+    console.warn("Subscription email disabled: Gmail SMTP is not configured.");
+    return;
+  }
+  try {
+    const supabase = createServiceClient();
+    const { data: saved, error } = await supabase.from("coffee_subscriptions")
+      .select("id,user_id,coffee_preference,frequency_weeks,weight_grams,status,created_at")
+      .eq("id", subscriptionId).single();
+    if (error || !saved) throw new Error("Could not load subscription request");
+    const [{ data: profile }, { data: auth }, { data: configuredRecipients, error: recipientError }] = await Promise.all([
+      supabase.from("profiles").select("name,email,phone").eq("id", saved.user_id).maybeSingle(),
+      supabase.auth.admin.getUserById(saved.user_id),
+      supabase.from("order_notification_recipients").select("email"),
+    ]);
+    if (recipientError) throw new Error("Could not load notification recipients");
+    const recipients = [...new Set((configuredRecipients ?? [])
+      .map(row => String(row.email).trim().toLowerCase())
+      .filter(email => /^[A-Za-z0-9._%+!-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)))];
+    if (!recipients.length) { console.warn("No subscription email recipients configured"); return; }
+    const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://tominiko.vercel.app";
+    const date = new Date(saved.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+    const body = [
+      "Zero Degrees Club 신규 구독 신청",
+      "",
+      "이름: " + (profile?.name || "미등록"),
+      "이메일: " + (auth?.user?.email || profile?.email || "미등록"),
+      "전화번호: " + (profile?.phone || "미등록"),
+      "",
+      "취향: " + (SUBSCRIPTION_TASTE_NAMES[saved.coffee_preference] || saved.coffee_preference),
+      "원두: " + compositionLabel(saved.weight_grams) + " (총 " + saved.weight_grams + "g)",
+      "배송 주기: " + saved.frequency_weeks + "주마다",
+      "신청 일시: " + date,
+      "신청 ID: " + saved.id,
+      "",
+      "사전 신청이며 아직 결제되지 않았습니다.",
+      "관리자: " + site + "/admin/subscriptions",
+    ].join("\n");
+    await sendGmail(recipients, "[Zero Degrees Club] 신규 구독 신청", body);
+  } catch (error) {
+    console.error("Admin subscription notification failed:", error instanceof Error ? error.message : "Unknown error");
   }
 }
