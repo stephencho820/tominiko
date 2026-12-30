@@ -1,15 +1,17 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthMode = "sign-in" | "sign-up";
 
 export default function Login() {
 	const router = useRouter();
+	const isClub = usePathname() === "/subscription/login";
 	const [requestedNext, setRequestedNext] = useState<string | null>(null);
-	const safeNext = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
+	const safeNext = isClub ? (requestedNext === "/subscription" || requestedNext?.startsWith("/subscription?") ? requestedNext : "/subscription") : requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
 	const [mode, setMode] = useState<AuthMode>("sign-in");
 	useEffect(() => {
 		const params = new URLSearchParams(window.location.search);
@@ -102,7 +104,7 @@ export default function Login() {
 
 			const { data: { user } } = await supabase.auth.getUser();
 			const { data: profile } = user ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle() : { data: null };
-			router.push(profile?.role === "admin" ? (safeNext?.startsWith("/admin") ? safeNext : "/admin") : (safeNext && !safeNext.startsWith("/admin") ? safeNext : "/account"));
+			router.push(isClub ? (safeNext ?? "/subscription") : profile?.role === "admin" ? (safeNext?.startsWith("/admin") ? safeNext : "/admin") : (safeNext && !safeNext.startsWith("/admin") ? safeNext : "/account"));
 			router.refresh();
 		} catch { setError("로그인 요청을 완료하지 못했습니다. 다시 시도해 주세요."); }
 		finally { setIsSubmitting(false); }
@@ -122,11 +124,12 @@ export default function Login() {
 	const isSignUp = mode === "sign-up";
 
 	return (
-		<main className="mx-auto max-w-md px-6 py-20 text-center md:py-24">
-			<p className="eyebrow">Casa di Stefano</p>
-			<h1 className="mt-5 text-5xl">{isSignUp ? "Make yourself at home." : "Welcome back."}</h1>
-			<p className="mt-5 text-[#684c38]">
-				{isSignUp ? "Create an account for your coffee home." : "Sign in to follow your coffee home."}
+		<main className={isClub ? "mx-auto min-h-dvh max-w-md px-6 py-10 text-center md:py-16" : "mx-auto max-w-md px-6 py-20 text-center md:py-24"}>
+			{isClub && <Link href="/shop" className="mb-8 block text-left text-sm text-[#294638]">← 숍으로 돌아가기</Link>}
+			<p className="eyebrow">{isClub ? "CASA DI STEFANO · COFFEE CLUB" : "Casa di Stefano"}</p>
+			<h1 className={isClub ? "mt-5 text-2xl font-medium leading-snug" : "mt-5 text-5xl"}>{isClub ? (isSignUp ? "커피 클럽에 가입하세요." : "나만의 커피 루틴을 시작하세요.") : isSignUp ? "Make yourself at home." : "Welcome back."}</h1>
+			<p className={isClub ? "mt-4 text-sm leading-6 text-[#526457]" : "mt-5 text-[#684c38]"}>
+				{isClub ? "구독 신청과 관리를 위해 로그인 또는 회원가입이 필요합니다." : isSignUp ? "Create an account for your coffee home." : "Sign in to follow your coffee home."}
 			</p>
 
 			<div className="mt-10 grid grid-cols-2 border-b border-[var(--line)]">
@@ -160,7 +163,7 @@ export default function Login() {
 			<div className="grid gap-3">
 				<button type="button" disabled={oauthProvider !== null || !socialProviders.loaded || !socialProviders.google} onClick={() => signInWithProvider("google")} className="border border-[#211d18] p-4 sans text-xs font-bold tracking-[.12em] disabled:cursor-not-allowed disabled:opacity-50">{oauthProvider === "google" ? "GOOGLE로 이동 중…" : socialProviders.loaded && !socialProviders.google ? "GOOGLE LOGIN · 준비 중" : "CONTINUE WITH GOOGLE"}</button>
 			</div>
-			<p className="mt-8 sans text-xs text-[#684c38]">Guest checkout is available without an account.</p>
+			{!isClub && <p className="mt-8 sans text-xs text-[#684c38]">Guest checkout is available without an account.</p>}
 		</main>
 	);
 }
