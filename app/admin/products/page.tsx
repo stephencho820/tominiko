@@ -51,7 +51,7 @@ export default async function AdminProducts() {
                     <p>{product.name}{product.origin ? " · " + product.origin : ""}</p>
                   </div>
                   <div className="admin-product-badges">
-                    {product.product_format === "merchandise" && <span className="admin-badge">굿즈</span>}
+                    {product.product_format === "merchandise" && <span className="admin-badge">{product.discovery_tags?.includes("커피 용품") ? "커피 용품" : "굿즈"}</span>}
                     <span className="admin-badge">{statusLabel[product.status ?? "active"] ?? "상태 확인"}</span>
                     {product.todays_roast && <span className="admin-badge admin-badge-feature">오늘의 커피</span>}
                   </div>
@@ -93,4 +93,5 @@ export default async function AdminProducts() {
     </main>
   );
 }
+
 

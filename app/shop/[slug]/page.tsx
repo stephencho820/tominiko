@@ -74,11 +74,11 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   } : product.use_default_recipe ? { brewing_dose:"20g", brewing_water:"300g", brewing_temperature:"92°C", brewing_grind:"Medium", brewing_time:"2:30–3:00" } : product;
   return <main className="product-detail product-detail-new">
     {preview && <div className="preview-banner">ADMIN PREVIEW · <Link href={`/admin/products/${product.id}`}>Back to editor</Link></div>}
-    <div className="pdp-topline"><Link href="/shop">← BACK TO SHOP</Link><span>CASA DI STEFANO / {isMerch ? "GOODS" : "COFFEE COLLECTION"}</span></div>
+    <div className="pdp-topline"><Link href="/shop">← BACK TO SHOP</Link><span>CASA DI STEFANO / {isMerch ? product.discovery_tags?.includes("커피 용품") ? "COFFEE TOOLS" : "GOODS" : "COFFEE COLLECTION"}</span></div>
     <section className="product-hero">
       <ProductGallery images={images} productName={product.name} />
       <div className="product-intro"><div className="pdp-intro-inner">
-        <p className="section-label pdp-origin-label">{isMerch ? "CASA GOODS" : "COFFEE COLLECTION / " + product.origin}{product.region ? ` · ${product.region}`:""}</p>
+        <p className="section-label pdp-origin-label">{isMerch ? product.discovery_tags?.includes("커피 용품") ? "COFFEE TOOLS" : "CASA GOODS" : "COFFEE COLLECTION / " + product.origin}{product.region ? ` · ${product.region}`:""}</p>
         <h1 className={hasMixedScriptTitle ? "pdp-title--mixed" : undefined}>{displayTitle}</h1>
         {product.korean_name && <p className="product-english-name">{product.name}</p>}
         {product.subtitle && <p className="product-subtitle">{product.subtitle}</p>}
@@ -125,4 +125,5 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     {related.length > 0 && <section className="related-products"><p className="section-label">YOU MAY ALSO LIKE</p><div>{related.map((item) => <ProductCard product={item} key={item.id}/>)}</div></section>}
   </main>;
 }
+
 

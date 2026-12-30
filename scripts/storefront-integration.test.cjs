@@ -586,3 +586,19 @@ test('Admin auth rejects guests/members and pending orders cannot advance fulfil
  for(const status of ['roasting','preparing','shipped','completed'])assert.equal((await allowed(request({id:ORDER_ID,order_status:status}))).status,409);
  assert.equal((await allowed(request(null))).status,400);
 });
+
+
+test('coffee bag SHOP card: primary categories separate coffee, accessories and goods; legacy taste links work', () => {
+  const tags = load('lib/shop-tags.ts');
+  const bean = product({product_format:'beans', discovery_tags:['고소하고 편안한']});
+  const bag = product({product_format:'coffee_bag'});
+  const accessory = product({product_format:'merchandise', discovery_tags:['커피 용품']});
+  const goods = product({product_format:'merchandise', discovery_tags:['굿즈']});
+  assert.deepEqual([bean,bag,accessory,goods].map(tags.shopCategory), ['beans','coffee_bag','accessories','merchandise']);
+  assert.deepEqual(tags.categorySelection(null, '고소하고 편안한'), {category:'beans',taste:'고소하고 편안한'});
+  assert.deepEqual(tags.categorySelection(null, '굿즈'), {category:'merchandise',taste:null});
+  assert.equal(tags.matchesShopSelection(accessory,'merchandise',null),false);
+  assert.equal(tags.matchesShopSelection(bean,'beans','고소하고 편안한'),true);
+  assert.equal(tags.matchesShopSelection(bag,'beans',null),false);
+  assert.equal(tags.matchesShopSelection(goods,'all',null),true);
+});

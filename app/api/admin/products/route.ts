@@ -12,7 +12,7 @@ async function payloadFrom(request: Request) {
 }
 
 const productTypes = new Set(["single-origin", "blend", "decaf", "merchandise"]);
-const discoveryTags = new Set(["todays-roast", "nutty-comforting", "bright-fruity", "decaf", "morning-boost", "something-special", "for-gifting", "easy-brewing", "커피백", "고소하고 편안한", "화사하고 산뜻한", "디카페인", "블렌드", "특별한 날", "굿즈"]);
+const discoveryTags = new Set(["todays-roast", "nutty-comforting", "bright-fruity", "decaf", "morning-boost", "something-special", "for-gifting", "easy-brewing", "커피백", "고소하고 편안한", "화사하고 산뜻한", "디카페인", "블렌드", "특별한 날", "굿즈", "커피 용품"]);
 
 function validate(payload: Record<string, unknown>) {
   if ("status" in payload) {
@@ -28,7 +28,7 @@ function validate(payload: Record<string, unknown>) {
   if ("product_format" in payload && !("variants" in payload)) return "product_format requires variants";
   for (const key of ["acidity", "sweetness", "body"]) if (key in payload && (Number(payload[key]) < 1 || Number(payload[key]) > 5)) return `${key} must be between 1 and 5`;
   if (payload.product_format === "merchandise") {
-    payload.product_type = "merchandise"; payload.discovery_tags = ["굿즈"]; payload.sales_channels = ["online"]; payload.todays_roast = false; payload.use_default_recipe = false;
+    payload.product_type = "merchandise"; payload.discovery_tags = [Array.isArray(payload.discovery_tags) && payload.discovery_tags.includes("커피 용품") ? "커피 용품" : "굿즈"]; payload.sales_channels = ["online"]; payload.todays_roast = false; payload.use_default_recipe = false;
   }
   if ("variants" in payload) {
     try { synchronizeProductPricing(payload); } catch (error) { return error instanceof Error ? error.message : "invalid variants"; }
@@ -91,4 +91,5 @@ export async function DELETE(request: Request) {
   const { error } = await supabase.from("products").delete().eq("id", id);
   return error ? NextResponse.json({ error: "변경 사항을 저장하지 못했습니다. 다시 시도해 주세요." }, { status: 400 }) : NextResponse.json({ ok: true });
 }
+
 
