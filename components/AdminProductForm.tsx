@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Product, ProductVariant, Weight } from "@/types";
-import { sizesForFormat, type ProductFormat } from "@/lib/product-contract";
+import { sizesForFormat, MERCH_SIZES, type ProductFormat } from "@/lib/product-contract";
 import { SHOP_TAGS } from "@/lib/shop-tags";
 import { inventoryVariants } from "@/lib/products";
 import { validateProductForm } from "@/lib/admin-product-form";
@@ -21,10 +21,10 @@ const fields = [
   "brewing_grind", "brewing_time",
 ] as const;
 
-const initialPrices: Record<Weight, number> = { "150g": 19000, "400g": 44000, "1개입": 1800, "5개입": 7900, "10개입": 14900, "1세트": 0 };
-const initialSalePrices: Record<Weight, number> = { "150g": 13000, "400g": 29000, "1개입": 1800, "5개입": 7900, "10개입": 14900, "1세트": 0 };
+const initialPrices: Partial<Record<Weight, number>> = { "150g": 19000, "400g": 44000, "1개입": 1800, "5개입": 7900, "10개입": 14900, "1세트": 0 };
+const initialSalePrices: Partial<Record<Weight, number>> = { "150g": 13000, "400g": 29000, "1개입": 1800, "5개입": 7900, "10개입": 14900, "1세트": 0 };
 const makeVariant = (size: Weight): ProductVariant => ({
-  id: crypto.randomUUID(), size, price: initialPrices[size], salePrice: initialSalePrices[size],
+  id: crypto.randomUUID(), size, price: initialPrices[size] ?? 0, salePrice: initialSalePrices[size] ?? 0,
   sku: "", stock: 0, available: true,
 });
 function initialVariants(product?: Product): ProductVariant[] {
@@ -32,9 +32,10 @@ function initialVariants(product?: Product): ProductVariant[] {
   const expected = sizesForFormat(format);
   if (!product) return expected.map(makeVariant);
   const existing = inventoryVariants(product);
-  if (existing.length === expected.length) {
+  if (existing.length && (format === "merchandise" || existing.length === expected.length)) {
     return existing.map((variant) => ({ ...variant, salePrice: variant.salePrice ?? variant.price }));
   }
+  if (format === "merchandise") return [makeVariant("1개")];
   if (format === "coffee_bag") {
     // Pre-existing draft coffee bags used two zero-priced options.
     return expected.map((size) => {
@@ -103,13 +104,16 @@ export function AdminProductForm({ product }: { product?: Product }) {
       }
       if (key === "status" && value !== "active") updates.todays_roast = false;
       if (key === "product_format" && value !== current.product_format) {
-        updates.variants = sizesForFormat(value as ProductFormat).map(makeVariant);
+        updates.variants = value === "merchandise" ? [makeVariant("1개")] : sizesForFormat(value as ProductFormat).map(makeVariant);
+        if (value === "merchandise") {
+          updates.product_type = "merchandise"; updates.origin = "Casa di Stefano"; updates.sales_channels = ["online"]; updates.use_default_recipe = false;
+        } else if (current.product_format === "merchandise") { updates.product_type = "single-origin"; updates.origin = ""; updates.use_default_recipe = true; }
         updates.todays_roast = false;
         // Keep the format tag in sync without discarding existing taste/SHOP tags.
         const tags = (current.discovery_tags as string[] | undefined) ?? [];
-        updates.discovery_tags = value === "coffee_bag"
-          ? [...new Set([...tags, "커피백"])]
-          : tags.filter((tag) => tag !== "커피백");
+        updates.discovery_tags = value === "merchandise" ? ["굿즈"] : value === "coffee_bag"
+          ? [...new Set([...tags.filter(tag => tag !== "굿즈"), "커피백"])]
+          : tags.filter((tag) => tag !== "커피백" && tag !== "굿즈");
       }
       return { ...current, ...updates };
     });
@@ -142,6 +146,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
   const variants = form.variants as ProductVariant[];
   const channels = form.sales_channels as string[];
   const isCoffeeBag = form.product_format === "coffee_bag";
+  const isMerch = form.product_format === "merchandise";
   const conceptImage = ((form.gallery_images as string[] | undefined) ?? [])[0] ?? "";
   function chooseFormat(value: ProductFormat) {
     if (form.product_format === value) return;
@@ -179,7 +184,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
     const payload = {
       ...form,
       // The coffee-bag tag is automatic, including when editing older draft records.
-      discovery_tags: isCoffeeBag
+      discovery_tags: isMerch ? ["굿즈"] : isCoffeeBag
         ? [...new Set([...selectedTags, "커피백"])]
         : selectedTags.filter((tag) => tag !== "커피백"),
       gallery_images: conceptImage ? [conceptImage.trim()] : [],
@@ -208,7 +213,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
   return (
     <form noValidate className="admin-product-form" onSubmit={save}>
       <p className="admin-panel-help">
-        상품명 → 가격·재고 → 커피 정보 → 사진 순서로 입력하세요.
+        상품명 → 가격·재고 → 상세 설명 → 사진 순서로 입력하세요.
         농장·추출법·노출 설정처럼 자주 바꾸지 않는 항목은 맨 아래에 모아두었습니다.
       </p>
       {product && (
@@ -231,16 +236,18 @@ export function AdminProductForm({ product }: { product?: Product }) {
             <select value={String(form.product_format)} onChange={(event) => chooseFormat(event.target.value as ProductFormat)}>
               <option value="beans">원두 · 150g / 400g</option>
               <option value="coffee_bag">커피백 · 1개입 / 5개입 / 10개입</option>
+              <option value="merchandise">굿즈 · 단품 / 의류 사이즈</option>
+              {form.product_format === "bundle" && <option value="bundle">세트</option>}
             </select>
           </label>
-          <label className="admin-field">
+          {!isMerch && <label className="admin-field">
             커피 종류
             <select value={String(form.product_type)} onChange={(event) => change("product_type", event.target.value)}>
               <option value="single-origin">싱글 오리진</option>
               <option value="blend">블렌드</option>
               <option value="decaf">디카페인</option>
             </select>
-          </label>
+          </label>}
           <label className="admin-field">
             판매 상태
             <select value={String(form.status ?? "draft")} onChange={(event) => change("status", event.target.value)}>
@@ -252,9 +259,9 @@ export function AdminProductForm({ product }: { product?: Product }) {
           </label>
           {area("short_description", "한 줄 소개 · 상품 카드 / 상세 상단", "예: 꽃향기와 시트러스의 산뜻한 여운")}
         </div>
-        <p className="admin-panel-help">SHOP 카테고리 (복수 선택 가능){isCoffeeBag ? " · 커피백 분류는 자동으로 적용됩니다." : ""}</p>
+        {!isMerch && <><p className="admin-panel-help">SHOP 카테고리 (복수 선택 가능){isCoffeeBag ? " · 커피백 분류는 자동으로 적용됩니다." : ""}</p>
         <div className="admin-tag-picker">
-          {SHOP_TAGS.map((tag) => (
+          {SHOP_TAGS.filter(tag => tag !== "굿즈").map((tag) => (
             <button
               type="button"
               key={tag}
@@ -265,7 +272,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
               <span><strong>{tag}</strong></span>
             </button>
           ))}
-        </div>
+        </div></>}
       </section>
 
       <section className="admin-panel">
@@ -273,8 +280,9 @@ export function AdminProductForm({ product }: { product?: Product }) {
         <h2>가격과 재고</h2>
         <p className="admin-panel-help">
           정상가와 실제 판매가가 같으면 할인 표시가 없습니다.
-          재고는 각 {isCoffeeBag ? "구성별" : "용량별"}로 입력하고, 판매하지 않는 옵션은 '판매 가능'을 해제하세요.
+          재고는 각 {isMerch ? "옵션별" : isCoffeeBag ? "구성별" : "용량별"}로 입력하고, 판매하지 않는 옵션은 '판매 가능'을 해제하세요.
         </p>
+        {isMerch && <div className="admin-tag-picker">{MERCH_SIZES.map(size => <button key={size} type="button" aria-pressed={variants.some(v => v.size === size)} onClick={() => { const exists = variants.some(v => v.size === size); if (exists && variants.length === 1) return; if (exists && product && !window.confirm("이 옵션을 삭제할까요?")) return; change("variants", exists ? variants.filter(v => v.size !== size) : [...variants, makeVariant(size)]); }}>{size}</button>)}</div>}
         <div className="variant-price-editor">
           {variants.map((variant, index) => (
             <div className="admin-form-grid" key={variant.id}>
@@ -300,7 +308,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
         </div>
       </section>
 
-      <section className="admin-panel">
+      {isMerch ? <section className="admin-panel"><h2>굿즈 상세 정보</h2><div className="admin-form-grid">{area("description", "상품 설명 · 소재 / 색상 / 사이즈 / 관리 방법")}</div></section> : <section className="admin-panel">
         <p className="eyebrow">03 · COFFEE & STORY</p>
         <h2>커피 정보와 상세 설명</h2>
         <p className="admin-panel-help">
@@ -328,7 +336,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
             {input("harvest", "수확 시기")}
           </div>
         </details>
-      </section>
+      </section>}
 
       <section className="admin-panel">
         <p className="eyebrow">04 · PHOTOS</p>
@@ -384,13 +392,13 @@ export function AdminProductForm({ product }: { product?: Product }) {
             <input
               type="checkbox"
               checked={Boolean(form.todays_roast)}
-              disabled={isCoffeeBag || form.status !== "active" || variants.reduce((sum, variant) => sum + variant.stock, 0) <= 0}
+              disabled={isMerch || isCoffeeBag || form.status !== "active" || variants.reduce((sum, variant) => sum + variant.stock, 0) <= 0}
               onChange={(event) => change("todays_roast", event.target.checked)}
             />
             <span><strong>오늘의 커피</strong><small>판매 중이며 재고가 있어야 선택 가능</small></span>
           </label>
         </div>
-        <p className="admin-panel-help">판매 채널</p>
+        {!isMerch && <><p className="admin-panel-help">판매 채널</p>
         <div className="admin-toggle-row">
           {([["online", "온라인 SHOP"], ["tasting_room", "테이스팅룸 원두"]] as const).map(([value, label]) => (
             <label key={value}>
@@ -425,6 +433,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
             {input("brewing_time", "추출 시간")}
           </div>
         )}
+      </>}
       </details>
 
       {message && <p role="alert" className="admin-form-error">{message}</p>}
@@ -436,3 +445,4 @@ export function AdminProductForm({ product }: { product?: Product }) {
     </form>
   );
 }
+

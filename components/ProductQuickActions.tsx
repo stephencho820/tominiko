@@ -5,9 +5,9 @@ import type { Product } from "@/types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Props = { id: string; name: string; stock: number; status: Product["status"]; todaysRoast: boolean; compact?: boolean };
+type Props = { id: string; name: string; stock: number; status: Product["status"]; todaysRoast: boolean; compact?: boolean; allowRoast?: boolean };
 
-export function ProductQuickActions({ id, name, stock, status, todaysRoast, compact }: Props) {
+export function ProductQuickActions({ id, name, stock, status, todaysRoast, compact, allowRoast = true }: Props) {
   const router = useRouter();
   const [saving, setSaving] = useState("");
   const [message, setMessage] = useState("");
@@ -30,9 +30,10 @@ export function ProductQuickActions({ id, name, stock, status, todaysRoast, comp
       <div className="admin-stock-control"><span>Stock: {stock}</span><Link href={`/admin/products/${id}`}>Manage size inventory</Link></div>
       <div className="admin-quick-buttons">
         <button type="button" aria-pressed={status === "active"} disabled={saving !== ""} onClick={() => void update({ status: status === "active" || status === "sold-out" ? "hidden" : "active" }, "active")}>{status === "active" || status === "sold-out" ? "Hide" : "Activate"}</button>
-        <button type="button" aria-pressed={todaysRoast} disabled={saving !== "" || todaysRoast || status !== "active" || stock < 1} onClick={() => void update({ todays_roast: true }, "roast")}>{todaysRoast ? "Today’s roast" : "Make today’s roast"}</button>
+        {allowRoast && <button type="button" aria-pressed={todaysRoast} disabled={saving !== "" || todaysRoast || status !== "active" || stock < 1} onClick={() => void update({ todays_roast: true }, "roast")}>{todaysRoast ? "Today’s roast" : "Make today’s roast"}</button>}
       </div>
       <span className="admin-save-feedback" aria-live="polite">{saving ? "Saving…" : message}</span>
     </div>
   );
 }
+

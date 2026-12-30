@@ -26,7 +26,7 @@ export function ReorderButton({ lines }: { lines: ReorderLine[] }) {
       for (const line of lines) {
         const product = line.product_id ? products.get(line.product_id) : undefined;
         const variant = product ? productVariants(product).find(v => v.size === line.weight && v.available && v.stock > 0) : undefined;
-        const grind = normalizeGrind(line.grind);
+        const grind = product?.product_format === "merchandise" ? "None" : normalizeGrind(line.grind);
         if (!product || product.status !== "active" || !variant || !grind) { unavailable++; continue; }
         const quantity = Math.min(Math.max(1, line.quantity), variant.stock, 20);
         if (add({ product, variantId: variant.id, weight: variant.size, grind, quantity, unitPrice: variant.salePrice ?? variant.price })) added++;
@@ -38,5 +38,6 @@ export function ReorderButton({ lines }: { lines: ReorderLine[] }) {
     } catch (error) { setMessage(error instanceof Error ? error.message : "다시 시도해 주세요."); }
     finally { setBusy(false); }
   }
-  return <div className="mt-4"><button type="button" disabled={!cartReady || busy} onClick={() => void reorder()} className="button-secondary rounded px-4 py-3 text-sm" aria-busy={busy}>{busy ? "현재 가격·재고 확인 중…" : "같은 원두 다시 담기 ↗"}</button>{message && <p role="status" className="mt-2 text-sm text-[var(--muted)]">{message} <a className="underline" href="/cart">장바구니 확인 →</a></p>}</div>;
+  return <div className="mt-4"><button type="button" disabled={!cartReady || busy} onClick={() => void reorder()} className="button-secondary rounded px-4 py-3 text-sm" aria-busy={busy}>{busy ? "현재 가격·재고 확인 중…" : "같은 상품 다시 담기 ↗"}</button>{message && <p role="status" className="mt-2 text-sm text-[var(--muted)]">{message} <a className="underline" href="/cart">장바구니 확인 →</a></p>}</div>;
 }
+

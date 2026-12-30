@@ -4,6 +4,7 @@ export const SHOP_TAGS = [
   "디카페인",
   "블렌드",
   "특별한 날",
+  "굿즈",
 ] as const;
 
 export type ShopTag = (typeof SHOP_TAGS)[number];
@@ -11,3 +12,4 @@ export type ShopTag = (typeof SHOP_TAGS)[number];
 export function isShopTag(value: string | null): value is ShopTag {
   return SHOP_TAGS.some((tag) => tag === value);
 }
+

@@ -5,8 +5,8 @@ export type Product = {
   origin: string;
   region: string | null;
   producer: string | null;
-  product_type: "single-origin" | "blend" | "decaf";
-  product_format?: "beans" | "coffee_bag" | "bundle";
+  product_type: "single-origin" | "blend" | "decaf" | "merchandise";
+  product_format?: "beans" | "coffee_bag" | "bundle" | "merchandise";
   variety: string | null;
   process: string | null;
   roast_level: string | null;
@@ -62,10 +62,11 @@ export type Review = { id: string; product_id: string; user_id: string | null; o
 export type ReviewStats = { average: number; count: number; distribution: Record<number, number> };
 
 export type ProductCategory = "comfortable" | "bright" | "decaf" | "blend" | "special";
-export type Grind = "Whole Bean" | "Filter" | "Espresso";
-export type Weight = "150g" | "400g" | "1개입" | "5개입" | "10개입" | "1세트";
+export type Grind = "Whole Bean" | "Filter" | "Espresso" | "None";
+export type Weight = "150g" | "400g" | "1개입" | "5개입" | "10개입" | "1세트" | "1개" | "XS" | "S" | "M" | "L" | "XL" | "XXL" | "FREE";
 export type ProductVariant = { id: string; size: Weight; price: number; salePrice?: number | null; sku?: string; stock: number; available: boolean };
 export type CartItem = { coffeeBagFlavor?: import("@/lib/product-contract").CoffeeBagFlavor; product: Product; variantId?: string; weight: Weight; grind: Grind; quantity: number; unitPrice: number };
 export type OrderItem = { id: string; order_id: string; product_name: string; weight: string; grind: string; selected_option?: string | null; item_kind?: "bean" | "drink" | "food"; quantity: number; unit_price: number; subtotal: number };
 export type DeliveryMethod = "shipping" | "local_delivery" | "pickup";
 export type Order = { gift_purpose?: string | null; gift_label?: string | null; gift_packaging_fee?: number; gift_box_count?: number | null; gift_packaging_note?: string | null; id: string; order_number: string; order_source?: "online" | "tasting_room"; table_label?: string | null; customer_name: string; email: string; phone?: string; fulfillment_type: "delivery" | "pickup"; delivery_method: DeliveryMethod; final_amount?: number | null; total: number; payment_status: string; payment_method?: string | null; order_status: string; created_at: string; order_items?: OrderItem[] };
+

@@ -45,7 +45,7 @@ export function sanitizeCart(value: unknown): CartItem[] {
     const item = entry as Partial<CartItem>;
     if (!isProduct(item.product) || typeof item.weight !== "string" || !item.weight || typeof item.grind !== "string" || !item.grind.trim()) return [];
     const weight = normalizeProductSize(item.weight);
-    const grind = normalizeGrind(item.grind);
+    const grind = item.product.product_format === "merchandise" ? "None" : normalizeGrind(item.grind);
     if (!isSize(weight) || !grind) return [];
     const legacySnapshot = item.product.variants?.some((v) => v && "grindType" in v) === true;
     const variant = productVariants(item.product).find((value) => value.size === weight && (value.id === item.variantId || legacySnapshot));
@@ -95,7 +95,7 @@ export function updateCartOptions(items: CartItem[], index: number, options: Par
   if (!item) return items;
   const variant = productVariants(item.product).find((value) => value.id === options.variantId)
     ?? productVariants(item.product).find((value) => value.size === normalizeProductSize(options.weight ?? item.weight));
-  const grind = normalizeGrind(options.grind ?? item.grind);
+  const grind = item.product.product_format === "merchandise" ? "None" : normalizeGrind(options.grind ?? item.grind);
   if (!variant?.available || !grind) return items;
   const others = items.filter((_, i) => i !== index);
   const used = others.filter((value) => value.product.id === item.product.id && value.weight === variant.size)
@@ -105,3 +105,4 @@ export function updateCartOptions(items: CartItem[], index: number, options: Par
   const updated = { ...item, variantId: variant.id, weight: variant.size, grind, coffeeBagFlavor: options.coffeeBagFlavor ?? item.coffeeBagFlavor, quantity, unitPrice: variant.salePrice ?? variant.price };
   return sanitizeCart(items.map((value, i) => i === index ? updated : value));
 }
+

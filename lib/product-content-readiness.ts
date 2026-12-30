@@ -1,4 +1,5 @@
 type ContentSource = {
+  product_format?: string;
   image_url?: unknown;
   gallery_images?: unknown;
   gallery_images_text?: unknown;
@@ -45,7 +46,10 @@ export function productContentReadiness(source: ContentSource) {
   const galleryReady = hasList(source.gallery_images)
     || (typeof source.gallery_images_text === "string" && source.gallery_images_text.split("\n").some((item) => item.trim()));
 
-  const checks: ProductContentCheck[] = [
+  const checks: ProductContentCheck[] = source.product_format === "merchandise" ? [
+    {key:"image",label:"대표 이미지",complete:hasText(source.image_url),required:true},
+    {key:"description",label:"상품 설명",complete:hasText(source.description)||hasText(source.short_description),required:true},
+  ] : [
     { key: "image", label: "대표 이미지", complete: hasText(source.image_url), required: true },
     { key: "taste", label: "테이스팅 노트", complete: hasText(source.tasting_notes), required: true },
     { key: "tags", label: "Shop Tag", complete: hasList(source.discovery_tags), required: true },
@@ -70,3 +74,4 @@ export function productContentReadiness(source: ContentSource) {
     recommendedMissing,
   };
 }
+
