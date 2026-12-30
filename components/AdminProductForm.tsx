@@ -80,7 +80,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
     sweetness: product?.sweetness ?? 3,
     body: product?.body ?? 3,
     discovery_tags: product?.discovery_tags ?? [],
-    gallery_images: (product?.gallery_images ?? []).slice(0, 1),
+    gallery_images: (product?.gallery_images ?? []).slice(0, product?.product_format === "merchandise" ? 5 : 1),
     sales_channels: product?.sales_channels?.length ? product.sales_channels : ["online"],
     variants: initialVariants(product),
   }));
@@ -147,7 +147,16 @@ export function AdminProductForm({ product }: { product?: Product }) {
   const channels = form.sales_channels as string[];
   const isCoffeeBag = form.product_format === "coffee_bag";
   const isMerch = form.product_format === "merchandise";
-  const conceptImage = ((form.gallery_images as string[] | undefined) ?? [])[0] ?? "";
+  const galleryImages = (form.gallery_images as string[] | undefined) ?? [];
+  const conceptImage = galleryImages[0] ?? "";
+  function setGalleryImage(index: number, url: string) {
+    setForm(current => {
+      const images = [...((current.gallery_images as string[] | undefined) ?? [])];
+      if (url.trim()) images[index] = url.trim();
+      else images.splice(index, 1);
+      return { ...current, gallery_images: images.filter(Boolean).slice(0, current.product_format === "merchandise" ? 5 : 1) };
+    });
+  }
   function chooseFormat(value: ProductFormat) {
     if (form.product_format === value) return;
     if (product && !window.confirm("판매 형태를 변경하면 기존 옵션과 재고가 새 형식으로 초기화됩니다. 변경할까요?")) return;
@@ -187,7 +196,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
       discovery_tags: isMerch ? [selectedTags.includes("커피 용품") ? "커피 용품" : "굿즈"] : isCoffeeBag
         ? [...new Set([...selectedTags, "커피백"])]
         : selectedTags.filter((tag) => tag !== "커피백"),
-      gallery_images: conceptImage ? [conceptImage.trim()] : [],
+      gallery_images: galleryImages.map(url => url.trim()).filter(Boolean).slice(0, isMerch ? 5 : 1),
     };
     try {
       const response = await fetch("/api/admin/products", {
@@ -341,7 +350,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
 
       <section className="admin-panel">
         <p className="eyebrow">04 · PHOTOS</p>
-        <h2>상품 사진 (최대 2장)</h2>
+        <h2>상품 사진 (최대 {isMerch ? 6 : 2}장)</h2>
         <p className="admin-panel-help">
           대표사진은 SHOP의 첫 화면에, 콘셉트사진은 상품 상세의 두 번째 사진에 표시됩니다.
           PC에서는 상품 카드에 마우스를 올리면 콘셉트사진을 보여줍니다.
@@ -360,9 +369,19 @@ export function AdminProductForm({ product }: { product?: Product }) {
             <div className="admin-product-photo-preview">
               {conceptImage ? <img src={conceptImage} alt="현재 콘셉트사진" /> : <span>두 번째 사진</span>}
             </div>
-            <ImageUpload label={conceptImage ? "콘셉트사진 교체" : "콘셉트사진 업로드"} onUploaded={(url) => change("gallery_images", [url])} onUploadingChange={onUploadingChange} />
-            {Boolean(conceptImage) && <button type="button" className="admin-photo-remove" onClick={() => change("gallery_images", [])}>콘셉트사진 제거</button>}
+            <ImageUpload label={conceptImage ? "콘셉트사진 교체" : "콘셉트사진 업로드"} onUploaded={(url) => setGalleryImage(0, url)} onUploadingChange={onUploadingChange} />
+            {Boolean(conceptImage) && <button type="button" className="admin-photo-remove" onClick={() => setGalleryImage(0, "")}>콘셉트사진 제거</button>}
           </div>
+          {isMerch && Array.from({ length: Math.min(4, galleryImages.length) }, (_, index) => index + 1).map(index => (
+            <div className="admin-product-photo-slot" key={index}>
+              <strong>{String(index + 2).padStart(2, "0")} · 추가 사진</strong>
+              <div className="admin-product-photo-preview">
+                {galleryImages[index] ? <img src={galleryImages[index]} alt={"추가 사진 " + (index + 2)} /> : <span>추가 사진</span>}
+              </div>
+              <ImageUpload label={galleryImages[index] ? "추가 사진 교체" : "추가 사진 업로드"} onUploaded={url => setGalleryImage(index, url)} onUploadingChange={onUploadingChange} />
+              {galleryImages[index] && <button type="button" className="admin-photo-remove" onClick={() => setGalleryImage(index, "")}>추가 사진 제거</button>}
+            </div>
+          ))}
         </div>
         <details className="admin-form-advanced">
           <summary>선택 입력 · 사진 URL 직접 입력</summary>
@@ -370,7 +389,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
             {input("image_url", "대표사진 URL")}
             <label className="admin-field">
               콘셉트사진 URL
-              <input type="url" value={conceptImage} placeholder="https://..." onChange={(event) => change("gallery_images", event.target.value.trim() ? [event.target.value] : [])} />
+              <input type="url" value={conceptImage} placeholder="https://..." onChange={(event) => setGalleryImage(0, event.target.value)} />
             </label>
           </div>
         </details>
