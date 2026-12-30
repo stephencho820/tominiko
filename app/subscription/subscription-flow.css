@@ -85,3 +85,9 @@
 @media (prefers-reduced-motion: reduce) { .club-flow-panel { animation: none; } .club-flow-choice { transition: none; } }
 
 .club-flow { animation: none; }
+
+.club-flow-plan { min-height: 70px; }
+.club-flow-plan strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.club-flow-recommended { font-size: 10px; font-weight: 700; color: #fff; background: #355341; padding: 3px 7px; border-radius: 4px; white-space: nowrap; }
+.club-flow-plan-note { margin-top: 12px; color: var(--club-muted); font-size: 12px; line-height: 1.6; }
+.club-flow-plans { margin-top: 18px; }
