@@ -1,3 +1,4 @@
+import "./catalog-categories.css";
 import type { Metadata, ResolvingMetadata } from "next";
 import { ShopCatalog } from "@/components/ShopCatalog";
 import { WelcomeBenefitBanner } from "@/components/WelcomeBenefitBanner";
@@ -23,4 +24,5 @@ export default async function Shop() {
     <ShopCatalog products={products} />
   </main>;
 }
+
 

@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Product, ProductVariant, Weight } from "@/types";
 import { sizesForFormat, MERCH_SIZES, type ProductFormat } from "@/lib/product-contract";
-import { SHOP_TAGS } from "@/lib/shop-tags";
+import { SHOP_TAGS, MERCHANDISE_TAGS } from "@/lib/shop-tags";
 import { inventoryVariants } from "@/lib/products";
 import { validateProductForm } from "@/lib/admin-product-form";
 import { ImageUpload } from "./ImageUpload";
@@ -112,8 +112,8 @@ export function AdminProductForm({ product }: { product?: Product }) {
         // Keep the format tag in sync without discarding existing taste/SHOP tags.
         const tags = (current.discovery_tags as string[] | undefined) ?? [];
         updates.discovery_tags = value === "merchandise" ? ["굿즈"] : value === "coffee_bag"
-          ? [...new Set([...tags.filter(tag => tag !== "굿즈"), "커피백"])]
-          : tags.filter((tag) => tag !== "커피백" && tag !== "굿즈");
+          ? [...new Set([...tags.filter(tag => tag !== "굿즈" && tag !== "커피 용품"), "커피백"])]
+          : tags.filter((tag) => tag !== "커피백" && tag !== "굿즈" && tag !== "커피 용품");
       }
       return { ...current, ...updates };
     });
@@ -184,7 +184,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
     const payload = {
       ...form,
       // The coffee-bag tag is automatic, including when editing older draft records.
-      discovery_tags: isMerch ? ["굿즈"] : isCoffeeBag
+      discovery_tags: isMerch ? [selectedTags.includes("커피 용품") ? "커피 용품" : "굿즈"] : isCoffeeBag
         ? [...new Set([...selectedTags, "커피백"])]
         : selectedTags.filter((tag) => tag !== "커피백"),
       gallery_images: conceptImage ? [conceptImage.trim()] : [],
@@ -236,10 +236,11 @@ export function AdminProductForm({ product }: { product?: Product }) {
             <select value={String(form.product_format)} onChange={(event) => chooseFormat(event.target.value as ProductFormat)}>
               <option value="beans">원두 · 150g / 400g</option>
               <option value="coffee_bag">커피백 · 1개입 / 5개입 / 10개입</option>
-              <option value="merchandise">굿즈 · 단품 / 의류 사이즈</option>
+              <option value="merchandise">커피 용품 / 굿즈 · 단품 / 사이즈</option>
               {form.product_format === "bundle" && <option value="bundle">세트</option>}
             </select>
           </label>
+          {isMerch && <label className="admin-field">SHOP 분류<select value={selectedTags.includes("커피 용품") ? "커피 용품" : "굿즈"} onChange={event => change("discovery_tags", [event.target.value])}>{MERCHANDISE_TAGS.map(tag => <option key={tag} value={tag}>{tag}</option>)}</select></label>}
           {!isMerch && <label className="admin-field">
             커피 종류
             <select value={String(form.product_type)} onChange={(event) => change("product_type", event.target.value)}>
@@ -261,7 +262,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
         </div>
         {!isMerch && <><p className="admin-panel-help">SHOP 카테고리 (복수 선택 가능){isCoffeeBag ? " · 커피백 분류는 자동으로 적용됩니다." : ""}</p>
         <div className="admin-tag-picker">
-          {SHOP_TAGS.filter(tag => tag !== "굿즈").map((tag) => (
+          {SHOP_TAGS.map((tag) => (
             <button
               type="button"
               key={tag}
@@ -308,7 +309,7 @@ export function AdminProductForm({ product }: { product?: Product }) {
         </div>
       </section>
 
-      {isMerch ? <section className="admin-panel"><h2>굿즈 상세 정보</h2><div className="admin-form-grid">{area("description", "상품 설명 · 소재 / 색상 / 사이즈 / 관리 방법")}</div></section> : <section className="admin-panel">
+      {isMerch ? <section className="admin-panel"><h2>상품 상세 정보</h2><div className="admin-form-grid">{area("description", "상품 설명 · 소재 / 색상 / 사이즈 / 관리 방법")}</div></section> : <section className="admin-panel">
         <p className="eyebrow">03 · COFFEE & STORY</p>
         <h2>커피 정보와 상세 설명</h2>
         <p className="admin-panel-help">
@@ -445,4 +446,5 @@ export function AdminProductForm({ product }: { product?: Product }) {
     </form>
   );
 }
+
 

@@ -6,7 +6,7 @@ import { Grid2X2, List, Rows3, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "./CartProvider";
 import { defaultProductVariant, productImage, productPrice, productPricing, productVariants, tastingNotes, STANDARD_GRINDS } from "@/lib/products";
-import { isShopTag, SHOP_TAGS, type ShopTag } from "@/lib/shop-tags";
+import { categorySelection, matchesShopSelection, shopCategory, SHOP_CATEGORIES, SHOP_TAGS, type ShopCategory, type ShopTag } from "@/lib/shop-tags";
 import type { Product, Grind } from "@/types";
 
 type View = "grid" | "list" | "large";
@@ -46,7 +46,7 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
   const isCoffeeBag = product.product_format === "coffee_bag";
   const isMerch = product.product_format === "merchandise";
   const notes = isMerch ? product.short_description : tastingNotes(product).join(" · ") || (isCoffeeBag ? "커피백 1개 · 분쇄 원두 10g" : "");
-  const hover = isMerch ? {label: "CASA GOODS", color: "#807362"} : isCoffeeBag ? { label: "COFFEE BAG", color: "#8D775E" } : productHoverLabel(product);
+  const hover = isMerch ? {label: shopCategory(product) === "accessories" ? "COFFEE TOOLS" : "CASA GOODS", color: "#807362"} : isCoffeeBag ? { label: "COFFEE BAG", color: "#8D775E" } : productHoverLabel(product);
   const hoverNotes = tastingNotes(product).filter(Boolean).slice(0, 3).join(" · ");
   const primaryImage = productImage(product);
   const conceptImage = product.gallery_images?.[0] && product.gallery_images[0] !== primaryImage ? product.gallery_images[0] : null;
@@ -99,48 +99,42 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
 
 export function ShopCatalog({ products }: { products: Product[] }) {
   const [view, setView] = useState<View>("list");
-  const [category, setCategory] = useState<"all" | ShopTag>("all");
+  const [category, setCategory] = useState<ShopCategory>("all");
+  const [taste, setTaste] = useState<ShopTag | null>(null);
   const [sort, setSort] = useState("featured");
   useEffect(() => { if (!window.matchMedia("(max-width: 700px)").matches) setView("grid"); }, []);
   useEffect(() => {
     const syncFromUrl = () => {
-      const tag = new URLSearchParams(window.location.search).get("tag");
-      setCategory(isShopTag(tag) ? tag : "all");
+      const params = new URLSearchParams(window.location.search);
+      const selection = categorySelection(params.get("category"), params.get("tag"));
+      setCategory(selection.category);
+      setTaste(selection.taste);
     };
     syncFromUrl();
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
   }, []);
-  const selectCategory = (value: "all" | ShopTag) => {
+  const selectCategory = (value: ShopCategory, nextTaste: ShopTag | null = null) => {
     setCategory(value);
+    setTaste(nextTaste);
     const url = new URL(window.location.href);
-    if (value === "all") url.searchParams.delete("tag");
-    else url.searchParams.set("tag", value);
+    if (value === "all") url.searchParams.delete("category");
+    else url.searchParams.set("category", value);
+    if (nextTaste) url.searchParams.set("tag", nextTaste);
+    else url.searchParams.delete("tag");
     window.history.pushState({}, "", `${url.pathname}${url.search}${url.hash}`);
   };
-  const availableCategories = useMemo(() => {
-    const counts = new Map<ShopTag, number>();
-    for (const tag of SHOP_TAGS) counts.set(tag, 0);
-    for (const product of products) {
-      for (const tag of product.discovery_tags ?? []) {
-        if (isShopTag(tag)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-      }
-    }
-    return [
-      { value: "all" as const, label: "All", count: products.length },
-      ...SHOP_TAGS.filter((tag) => (counts.get(tag) ?? 0) > 0 || category === tag).map((tag) => ({ value: tag, label: tag, count: counts.get(tag) ?? 0 })),
-    ];
-  }, [category, products]);
-  const shown = useMemo(() => products.filter((product) => category === "all" || (product.discovery_tags ?? []).includes(category)).sort((a, b) => {
+  const availableTastes = SHOP_TAGS.filter(tag => taste === tag || products.some(product => shopCategory(product) === "beans" && (product.discovery_tags ?? []).includes(tag)));
+  const shown = useMemo(() => products.filter(product => matchesShopSelection(product, category, taste)).sort((a, b) => {
     if (sort === "new") return String(b.created_at).localeCompare(String(a.created_at));
     if (sort === "low") return productPrice(a) - productPrice(b);
     if (sort === "high") return productPrice(b) - productPrice(a);
     return a.display_order - b.display_order;
-  }), [category, products, sort]);
-  return <section className="shop-catalog" aria-label="Coffee catalog">
+  }), [category, taste, products, sort]);
+  return <section className="shop-catalog" aria-label="상품 카탈로그">
     <div className="catalog-toolbar">
-      <div className="category-tabs">{availableCategories.map((item) => <button type="button" key={item.value} aria-pressed={category === item.value} onClick={() => selectCategory(item.value)}>{item.label}<small>{item.count}</small></button>)}<Link href="/subscription" className="catalog-subscription-tab">구독</Link></div>
-      <div className="catalog-controls"><span className="catalog-count">{shown.length} 상품</span><select aria-label="상품 정렬" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">추천순</option><option value="new">신상품순</option><option value="low">가격 낮은순</option><option value="high">가격 높은순</option></select>
+      <div className="category-tabs">{SHOP_CATEGORIES.map((item) => <button type="button" key={item.value} aria-pressed={category === item.value} onClick={() => selectCategory(item.value)}>{item.label}</button>)}<Link href="/subscription" className="catalog-subscription-tab">구독</Link></div>
+      <div className="catalog-controls">{category === "beans" && availableTastes.length > 0 && <select aria-label="원두 취향" value={taste ?? ""} onChange={event => selectCategory("beans", (event.target.value || null) as ShopTag | null)}><option value="">모든 취향</option>{availableTastes.map(tag => <option key={tag} value={tag}>{tag}</option>)}</select>}<span className="catalog-count">{shown.length} 상품</span><select aria-label="상품 정렬" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">추천순</option><option value="new">신상품순</option><option value="low">가격 낮은순</option><option value="high">가격 높은순</option></select>
         <div className="view-controls" aria-label="보기 방식">{([["grid", Grid2X2], ["list", List], ["large", Rows3]] as const).map(([value, Icon]) => <button title={value} aria-label={`${value} view`} aria-pressed={view === value} type="button" key={value} onClick={() => setView(value)}><Icon size={17} /></button>)}</div>
       </div>
     </div>
@@ -148,4 +142,5 @@ export function ShopCatalog({ products }: { products: Product[] }) {
     {!shown.length && <p className="shop-empty">현재 이 카테고리에 준비된 상품이 없습니다.</p>}
   </section>;
 }
+
 
