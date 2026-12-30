@@ -93,10 +93,11 @@ export function Header() {
           </span>
         </Link>
 
-        <nav className="hidden w-[clamp(340px,40vw,540px)] grid-cols-4 items-center gap-0 md:grid" aria-label="Main navigation">
+        <nav className="hidden w-[clamp(440px,46vw,640px)] grid-cols-5 items-center gap-0 md:grid" aria-label="Main navigation">
           <Link href="/" className="group nav-link flex min-h-11 min-w-0 items-center justify-center text-center transition-colors hover:text-[var(--accent)]"><MenuLabel korean="시작" english="HOME" /></Link>
           <Link href="/shop" className="group nav-link flex min-h-11 min-w-0 items-center justify-center text-center transition-colors hover:text-[var(--accent)]"><MenuLabel korean="원두 시장" english="ONLINE SHOP" /></Link>
           <Link href="/tasting-room" className="group nav-link flex min-h-11 min-w-0 items-center justify-center text-center transition-colors hover:text-[var(--accent)]"><MenuLabel korean="볶고 나누는 집" english="TASTING ROOM" /></Link>
+          <Link href="/subscription" className="group nav-link flex min-h-11 min-w-0 items-center justify-center text-center transition-colors hover:text-[var(--accent)]"><MenuLabel korean="구독 서비스" english="SUBSCRIPTION" /></Link>
           <Link href="/texts" className="group nav-link flex min-h-11 min-w-0 items-center justify-center text-center transition-colors hover:text-[var(--accent)]"><MenuLabel korean="낙서" english="NOTES" /></Link>
         </nav>
 
@@ -149,6 +150,7 @@ export function Header() {
           <Link href="/" className="group nav-link justify-center text-center" onClick={() => setOpen(false)}><MenuLabel korean="시작" english="HOME" /></Link>
           <Link href="/shop" className="group nav-link justify-center text-center" onClick={() => setOpen(false)}><MenuLabel korean="원두 시장" english="ONLINE SHOP" /></Link>
           <Link href="/tasting-room" className="group nav-link justify-center text-center" onClick={() => setOpen(false)}><MenuLabel korean="볶고 나누는 집" english="TASTING ROOM" /></Link>
+          <Link href="/subscription" className="group nav-link justify-center text-center" onClick={() => setOpen(false)}><MenuLabel korean="구독 서비스" english="SUBSCRIPTION" /></Link>
           <Link href="/texts" className="group nav-link justify-center text-center" onClick={() => setOpen(false)}><MenuLabel korean="낙서" english="NOTES" /></Link>
           <div className="border-t border-[var(--line)] pt-4">
             <Link href="/account" className="nav-meta" onClick={() => setOpen(false)}>
