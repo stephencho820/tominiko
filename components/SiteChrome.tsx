@@ -16,6 +16,9 @@ export function SiteChrome({ children, footer }: { children: React.ReactNode; fo
     // Admin has a standalone workspace, with no storefront header, footer or site-shell.
     return <>{children}</>;
   }
+  if (pathname === "/subscription" || pathname.startsWith("/subscription/")) {
+    return <><ChristmasWrappingPopup key="christmas" />{children}</>;
+  }
   const kiosk = pathname === "/tasting-room/qr" || pathname.startsWith("/tasting-room/order/");
   if (kiosk) {
     return <><ChristmasWrappingPopup key="christmas" /><div className="min-h-screen bg-[var(--ivory)]">

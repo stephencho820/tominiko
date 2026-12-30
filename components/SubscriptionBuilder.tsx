@@ -1,78 +1,142 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useFormStatus } from "react-dom";
+import { ArrowLeft, ArrowRight, Check, X, Coffee, Sparkles, Leaf, Moon } from "lucide-react";
 import { requestSubscription } from "@/app/subscription/actions";
 
 const tastes = [
-  { value: "roaster_choice", index: "01", title: "로스터 추천", english: "ROASTER'S PICK", detail: "매번 새로운 커피를 발견하는 즐거움", notes: "SURPRISE ME" },
-  { value: "blend", index: "02", title: "고소하고 편안한", english: "COMFORT & BALANCE", detail: "견과류와 초콜릿의 부드러운 여운", notes: "NUTTY · CHOCOLATE" },
-  { value: "single_origin", index: "03", title: "화사하고 산뜻한", english: "BRIGHT & FLORAL", detail: "과일과 꽃향이 피어나는 한 잔", notes: "FRUITY · FLORAL" },
-  { value: "decaf", index: "04", title: "디카페인", english: "DECAF", detail: "카페인 걱정 없이 즐기는 커피", notes: "EASY & GENTLE" },
+  { value: "roaster_choice", title: "로스터 추천", detail: "매번 새로운 커피를 발견하는 즐거움", icon: Sparkles },
+  { value: "blend", title: "고소하고 편안한", detail: "견과류와 초콜릿의 부드러운 여운", icon: Coffee },
+  { value: "single_origin", title: "화사하고 산뜻한", detail: "과일과 꽃향이 느껴지는 한 잔", icon: Leaf },
+  { value: "decaf", title: "디카페인", detail: "카페인을 줄여 편안하게 즐기는 커피", icon: Moon },
 ] as const;
 
-export function SubscriptionBuilder({ signedIn }: { signedIn: boolean }) {
-  const [taste, setTaste] = useState<string>("roaster_choice");
-  const [weight, setWeight] = useState(400);
-  const [frequency, setFrequency] = useState(4);
-  const selected = tastes.find(item => item.value === taste) ?? tastes[0];
+const stages = ["taste", "amount", "frequency", "review"] as const;
+const labels = ["커피 취향", "원두 용량", "배송 주기", "신청 확인"];
+const headlines = ["어떤 커피를 좋아하세요?", "얼마나 마시나요?", "얼마나 자주 받아볼까요?", "나만의 커피 루틴이 완성됐어요."];
+type Stage = (typeof stages)[number];
+type Screen = Stage | "intro" | "history" | "complete";
+export type SubscriptionRequest = { id: string; coffee_preference: string; frequency_weeks: number; weight_grams: number; status: string; created_at: string };
 
-  return <section className="club-builder" aria-label="커피 클럽 구성">
-    <div className="club-section-intro">
-      <span className="section-label">MADE FOR YOUR ROUTINE</span>
-      <h2>나만의 커피 루틴</h2>
-      <p>취향부터 주기까지, 단 세 번의 선택으로 완성하세요.</p>
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return <button className="club-flow-primary" type="submit" disabled={pending}>{pending ? "신청 접수 중…" : "이 구성으로 신청하기"}<ArrowRight size={18} aria-hidden="true" /></button>;
+}
+
+export function SubscriptionBuilder({ signedIn, requests, historyError }: { signedIn: boolean; requests: SubscriptionRequest[]; historyError: boolean }) {
+  const params = useSearchParams();
+  const taste = tastes.find(item => item.value === params.get("taste"));
+  const rawWeight = Number(params.get("weight"));
+  const weight = [150, 400].includes(rawWeight) ? rawWeight : null;
+  const rawFrequency = Number(params.get("frequency"));
+  const frequency = [2, 4].includes(rawFrequency) ? rawFrequency : null;
+  const requestedStep = params.get("step");
+  const error = params.get("error");
+  const latest = signedIn ? requests[0] : undefined;
+  let screen: Screen = "intro";
+  if (params.get("requested") === "1" && latest) screen = "complete";
+  else if (requestedStep === "history" || params.get("requested") === "1") screen = "history";
+  else if (requestedStep === "taste") screen = "taste";
+  else if (requestedStep === "amount" || requestedStep === "frequency" || requestedStep === "review" || error) {
+    screen = !taste ? "taste" : requestedStep === "amount" || !weight ? "amount" : requestedStep === "frequency" || !frequency ? "frequency" : "review";
+  }
+  const index = stages.findIndex(stage => stage === screen);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previous = useRef<Screen>(screen);
+  useEffect(() => {
+    if (previous.current !== screen) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      heading.current?.focus({ preventScroll: true });
+      previous.current = screen;
+    }
+  }, [screen]);
+
+  function url(next: Screen, changes: Record<string, string> = {}, fresh = false) {
+    const query = new URLSearchParams();
+    if (next !== "intro") query.set("step", next);
+    if (!fresh) {
+      if (taste) query.set("taste", taste.value);
+      if (weight) query.set("weight", String(weight));
+      if (frequency) query.set("frequency", String(frequency));
+    }
+    for (const [key, value] of Object.entries(changes)) query.set(key, value);
+    return "/subscription" + (query.size ? "?" + query.toString() : "");
+  }
+
+  function navigate(next: Screen, changes: Record<string, string> = {}, replace = false, fresh = false) {
+    const href = url(next, changes, fresh);
+    if (replace) window.history.replaceState(null, "", href);
+    else window.history.pushState(null, "", href);
+  }
+
+  const canContinue = screen === "taste" ? !!taste : screen === "amount" ? !!weight : screen === "frequency" ? !!frequency : false;
+  const reviewUrl = url("review");
+  const title = index >= 0 ? headlines[index] : screen === "history" ? "내 구독 신청 내역" : screen === "complete" ? "신청이 접수되었어요." : "매일의 커피, 나만의 리듬으로.";
+  const back = screen === "history" || screen === "complete" || index === 0 ? "intro" : index > 0 ? stages[index - 1] : null;
+
+  return <main className="club-flow">
+    <header className="club-flow-header">
+      {back ? <button type="button" className="club-flow-icon" aria-label="이전 화면" onClick={() => navigate(back)}><ArrowLeft size={21} /></button> : <Link href="/shop" className="club-flow-icon" aria-label="숍으로 돌아가기"><ArrowLeft size={21} /></Link>}
+      <Link href="/subscription" className="club-flow-brand">CASA DI STEFANO<span>COFFEE CLUB</span></Link>
+      <Link href="/shop" className="club-flow-icon" aria-label="구독 페이지 닫기"><X size={21} /></Link>
+    </header>
+    {index >= 0 && <nav className="club-flow-progress" aria-label="구독 신청 진행 단계">
+      <div className="club-flow-progress-label"><span>{labels[index]}</span><span>{index + 1} / {stages.length}</span></div>
+      <ol>{stages.map((stage, i) => <li key={stage} aria-current={i === index ? "step" : undefined} className={i <= index ? "is-filled" : ""}><span className="sr-only">{labels[i]}</span></li>)}</ol>
+    </nav>}
+    <div className={"club-flow-body" + (screen === "intro" ? " club-flow-welcome" : "")}>
+      <section className="club-flow-panel" key={screen} aria-labelledby="club-flow-title">
+        {screen === "intro" && <div className="club-flow-seal" aria-hidden="true"><Coffee size={43} strokeWidth={1.2} /><span>COFFEE CLUB</span></div>}
+        {screen === "complete" && <div className="club-flow-complete-icon"><Check size={35} strokeWidth={1.7} /></div>}
+        <h1 id="club-flow-title" tabIndex={-1} ref={heading}>{title}</h1>
+        {screen === "intro" && <>
+          <p className="club-flow-description">좋아하는 맛과 일상에 맞는 주기를 선택하면, 로스터가 당신의 커피를 큐레이션합니다.</p>
+          <p className="club-flow-note">현재 사전 신청 접수 중입니다. 가격과 배송 일정은 추후 안내되며 신청만으로 결제되지는 않습니다.</p>
+        </>}
+        {screen === "taste" && <fieldset className="club-flow-choices"><legend className="sr-only">커피 취향</legend>
+          {tastes.map(item => { const Icon = item.icon; return <label key={item.value} className={"club-flow-choice" + (taste?.value === item.value ? " is-selected" : "")}>
+            <input type="radio" name="taste" checked={taste?.value === item.value} onChange={() => navigate("taste", { taste: item.value }, true)} />
+            <Icon size={23} strokeWidth={1.5} aria-hidden="true" /><span><strong>{item.title}</strong><small>{item.detail}</small></span><span className="club-flow-radio" aria-hidden="true">{taste?.value === item.value && <Check size={15} />}</span>
+          </label>; })}
+        </fieldset>}
+        {screen === "amount" && <>
+          <p className="club-flow-description">한 번에 받아볼 원두의 양을 정해주세요.</p>
+          <fieldset className="club-flow-choices"><legend className="sr-only">원두 용량</legend>
+            {[150, 400].map(value => <label key={value} className={"club-flow-choice club-flow-number" + (weight === value ? " is-selected" : "")}><input type="radio" name="weight" checked={weight === value} onChange={() => navigate("amount", { weight: String(value) }, true)} /><span><strong>{value}g</strong><small>{value === 150 ? "가볍게 즐기기" : "넉넉하게 즐기기"}</small></span><span className="club-flow-radio" aria-hidden="true">{weight === value && <Check size={15} />}</span></label>)}
+          </fieldset>
+        </>}
+        {screen === "frequency" && <>
+          <p className="club-flow-description">당신의 소비 속도에 맞는 배송 주기를 선택하세요.</p>
+          <fieldset className="club-flow-choices"><legend className="sr-only">배송 주기</legend>
+            {[2, 4].map(value => <label key={value} className={"club-flow-choice club-flow-number" + (frequency === value ? " is-selected" : "")}><input type="radio" name="frequency" checked={frequency === value} onChange={() => navigate("frequency", { frequency: String(value) }, true)} /><span><strong>{value}주마다</strong><small>{value === 2 ? "자주, 신선하게" : "여유로운 커피 루틴"}</small></span><span className="club-flow-radio" aria-hidden="true">{frequency === value && <Check size={15} />}</span></label>)}
+          </fieldset>
+        </>}
+        {screen === "review" && <>
+          <dl className="club-flow-summary">{[taste?.title, weight + "g", frequency + "주마다"].map((value, i) => <div key={stages[i]}><dt>{labels[i]}</dt><dd>{value}</dd><button type="button" onClick={() => navigate(stages[i])} aria-label={labels[i] + " 변경"}>변경</button></div>)}</dl>
+          <p className="club-flow-note">사전 신청 단계입니다. 가격, 정기결제 및 배송 일정은 추후 안내하며, 지금 결제되거나 배송이 시작되지 않습니다.</p>
+        </>}
+        {error && screen !== "history" && <p role="alert" className="club-flow-error">{error === "save" ? "신청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요." : "선택 내용을 다시 확인해 주세요."}</p>}
+        {screen === "complete" && latest && <>
+          <p className="club-flow-description">신청해 주셔서 감사합니다. 가격과 배송 일정은 확정 후 안내됩니다.</p>
+          <dl className="club-flow-summary"><div><dt>커피 취향</dt><dd>{tastes.find(t => t.value === latest.coffee_preference)?.title ?? latest.coffee_preference}</dd></div><div><dt>원두 용량</dt><dd>{latest.weight_grams}g</dd></div><div><dt>배송 주기</dt><dd>{latest.frequency_weeks}주마다</dd></div></dl>
+        </>}
+        {screen === "history" && <>
+          {historyError && <p role="alert" className="club-flow-error">신청 내역을 불러오지 못했어요. 새로고침 후 다시 확인해 주세요.</p>}
+          {!signedIn ? <p className="club-flow-description">로그인하면 신청 내역을 확인할 수 있어요.</p> : !historyError && requests.length === 0 ? <p className="club-flow-description">아직 신청 내역이 없습니다.</p> : <div className="club-flow-history">{requests.map(item => <article key={item.id}><div><strong>{tastes.find(t => t.value === item.coffee_preference)?.title ?? item.coffee_preference}</strong><p>{item.weight_grams}g · {item.frequency_weeks}주마다</p><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</time></div><span>{item.status === "requested" ? "신청 접수" : item.status}</span></article>)}</div>}
+        </>}
+      </section>
     </div>
-    <form action={requestSubscription} className="club-layout">
-      <div className="club-steps">
-        <fieldset className="club-step">
-          <legend><span>01 / TASTE</span><strong>어떤 커피를 좋아하세요?</strong></legend>
-          <div className="club-taste-grid">
-            {tastes.map(item => <label key={item.value} className={`club-taste-card ${taste === item.value ? "is-selected" : ""}`}>
-              <input type="radio" name="coffee_preference" value={item.value} checked={taste === item.value} onChange={() => setTaste(item.value)} />
-              <span className="club-taste-top"><span>{item.index} — {item.english}</span><span className="club-radio-mark" aria-hidden="true" /></span>
-              <strong>{item.title}</strong>
-              <span className="club-taste-description">{item.detail}</span>
-              <span className="club-taste-notes">{item.notes}</span>
-            </label>)}
-          </div>
-        </fieldset>
-        <fieldset className="club-step">
-          <legend><span>02 / AMOUNT</span><strong>얼마나 마시나요?</strong></legend>
-          <div className="club-options">
-            {[150, 400].map(value => <label key={value} className={`club-option ${weight === value ? "is-selected" : ""}`}>
-              <input type="radio" name="weight_grams" value={value} checked={weight === value} onChange={() => setWeight(value)} />
-              <strong>{value}<small>g</small></strong><span>{value === 150 ? "가볍게 즐기기" : "넉넉하게 즐기기"}</span>
-            </label>)}
-          </div>
-        </fieldset>
-        <fieldset className="club-step">
-          <legend><span>03 / FREQUENCY</span><strong>얼마나 자주 받아보고 싶으세요?</strong></legend>
-          <div className="club-options">
-            {[2, 4].map(value => <label key={value} className={`club-option ${frequency === value ? "is-selected" : ""}`}>
-              <input type="radio" name="frequency_weeks" value={value} checked={frequency === value} onChange={() => setFrequency(value)} />
-              <strong>{value}<small>주마다</small></strong><span>{value === 2 ? "자주, 신선하게" : "여유로운 커피 루틴"}</span>
-            </label>)}
-          </div>
-        </fieldset>
+    <footer className="club-flow-footer">
+      <div className="club-flow-footer-inner">
+        {screen === "intro" && <><button type="button" className="club-flow-primary" onClick={() => navigate("taste", {}, false, true)}>구독 시작하기<ArrowRight size={18} /></button><button className="club-flow-secondary" type="button" onClick={() => navigate("history")}>내 구독 신청 내역</button></>}
+        {index >= 0 && index < 3 && <button type="button" className="club-flow-primary" disabled={!canContinue} onClick={() => navigate(stages[index + 1])}>다음<ArrowRight size={18} /></button>}
+        {screen === "review" && (signedIn ? <form action={requestSubscription}><input type="hidden" name="coffee_preference" value={taste?.value ?? ""} /><input type="hidden" name="weight_grams" value={weight ?? ""} /><input type="hidden" name="frequency_weeks" value={frequency ?? ""} /><SubmitButton /></form> : <><Link className="club-flow-primary" href={"/login?next=" + encodeURIComponent(reviewUrl)}>로그인하고 신청하기<ArrowRight size={18} /></Link><Link className="club-flow-secondary" href={"/login?mode=sign-up&next=" + encodeURIComponent(reviewUrl)}>아직 회원이 아니신가요? 회원가입</Link></>)}
+        {screen === "complete" && <><button type="button" className="club-flow-primary" onClick={() => navigate("history", {}, false, true)}>신청 내역 보기<ArrowRight size={18} /></button><Link href="/shop" className="club-flow-secondary">숍으로 돌아가기</Link></>}
+        {screen === "history" && (!signedIn ? <Link className="club-flow-primary" href={"/login?next=" + encodeURIComponent("/subscription?step=history")}>로그인<ArrowRight size={18} /></Link> : <button type="button" className="club-flow-primary" onClick={() => navigate("taste", {}, false, true)}>새 구독 신청하기<ArrowRight size={18} /></button>)}
       </div>
-      <aside className="club-summary">
-        <div className="club-summary-top"><span className="section-label">YOUR COFFEE CLUB</span><span>CASA DI STEFANO</span></div>
-        <div className="club-summary-symbol" aria-hidden="true">C<span>★</span>S</div>
-        <h3>당신을 위한<br/>커피 한 잔의 루틴.</h3>
-        <p className="club-summary-description">로스터가 고른 커피를, 당신의 속도에 맞춰.</p>
-        <dl>
-          <div><dt>COFFEE</dt><dd>{selected.title}</dd></div>
-          <div><dt>AMOUNT</dt><dd>{weight}g</dd></div>
-          <div><dt>FREQUENCY</dt><dd>{frequency}주마다</dd></div>
-        </dl>
-        <div className="club-status"><span className="club-status-dot" /> EARLY ACCESS · 사전 신청 접수 중</div>
-        <p className="club-disclaimer">현재 구독 신청을 받고 있습니다. 가격과 배송 일정은 추후 안내되며, 신청만으로 결제나 배송이 시작되지 않습니다.</p>
-        {signedIn
-          ? <button type="submit" className="club-cta">이 구성으로 신청하기 <span aria-hidden="true">↗</span></button>
-          : <Link href="/login?next=%2Fsubscription" className="club-cta">로그인하고 신청하기 <span aria-hidden="true">↗</span></Link>}
-        <Link href="/shop" className="club-shop-link">먼저 원두 둘러보기 ↗</Link>
-      </aside>
-    </form>
-  </section>;
+    </footer>
+  </main>;
 }
