@@ -91,3 +91,8 @@
 .club-flow-recommended { font-size: 10px; font-weight: 700; color: #fff; background: #355341; padding: 3px 7px; border-radius: 4px; white-space: nowrap; }
 .club-flow-plan-note { margin-top: 12px; color: var(--club-muted); font-size: 12px; line-height: 1.6; }
 .club-flow-plans { margin-top: 18px; }
+
+.club-flow .club-flow-zero-mark { display: block; font-size: 50px; font-weight: 500; line-height: 1; letter-spacing: -.055em; }
+.club-flow-seal { gap: 9px; }
+.club-flow-seal span { font-size: 8px; letter-spacing: .12em; white-space: nowrap; }
+@media (max-height: 680px) { .club-flow .club-flow-zero-mark { font-size: 38px; } .club-flow-seal span { font-size: 7px; letter-spacing: .06em; } }

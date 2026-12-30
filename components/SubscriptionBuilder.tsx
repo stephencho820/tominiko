@@ -108,7 +108,7 @@ export function SubscriptionBuilder({ requests, historyError }: { requests: Subs
   return <main className="club-flow">
     <header className="club-flow-header">
       {back ? <button type="button" className="club-flow-icon" aria-label="이전 화면" onClick={() => navigate(back)}><ArrowLeft size={21} /></button> : <Link href="/shop" className="club-flow-icon" aria-label="숍으로 돌아가기"><ArrowLeft size={21} /></Link>}
-      <Link href="/subscription" className="club-flow-brand">CASA DI STEFANO<span>COFFEE CLUB</span></Link>
+      <Link href="/subscription" className="club-flow-brand">ZERO DEGREES CLUB<span>CASA DI STEFANO</span></Link>
       <Link href="/shop" className="club-flow-icon" aria-label="구독 페이지 닫기"><X size={21} /></Link>
     </header>
     {index >= 0 && <nav className="club-flow-progress" aria-label="구독 신청 진행 단계">
@@ -117,7 +117,7 @@ export function SubscriptionBuilder({ requests, historyError }: { requests: Subs
     </nav>}
     <div className={"club-flow-body" + (screen === "intro" ? " club-flow-welcome" : "")}>
       <section className="club-flow-panel" key={screen} aria-labelledby="club-flow-title">
-        {screen === "intro" && <div className="club-flow-seal" aria-hidden="true"><Coffee size={43} strokeWidth={1.2} /><span>COFFEE CLUB</span></div>}
+        {screen === "intro" && <div className="club-flow-seal" aria-hidden="true"><strong className="club-flow-zero-mark">0°</strong><span>ZERO DEGREES CLUB</span></div>}
         {screen === "complete" && <div className="club-flow-complete-icon"><Check size={35} strokeWidth={1.7} /></div>}
         <h1 id="club-flow-title" tabIndex={-1} ref={heading}>{title}</h1>
         {screen === "intro" && <>
