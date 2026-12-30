@@ -14,9 +14,29 @@ const tastes = [
   { value: "decaf", title: "디카페인", detail: "카페인을 줄여 편안하게 즐기는 커피", icon: Moon },
 ] as const;
 
-const stages = ["taste", "amount", "frequency", "review"] as const;
-const labels = ["커피 취향", "원두 용량", "배송 주기", "신청 확인"];
-const headlines = ["어떤 커피를 좋아하세요?", "얼마나 마시나요?", "얼마나 자주 받아볼까요?", "나만의 커피 루틴이 완성됐어요."];
+const routines = [
+  { value: "occasional", title: "주 1~2잔", detail: "가끔 여유롭게 즐겨요", weekly: 1.5, weight: 150, frequency: 4 },
+  { value: "alternate", title: "이틀에 한 잔", detail: "하루 걸러 한 잔씩", weekly: 3.5, weight: 150, frequency: 2 },
+  { value: "daily", title: "하루 한 잔", detail: "매일 한 잔이 일상이에요", weekly: 7, weight: 400, frequency: 2 },
+  { value: "multiple", title: "하루 두 잔 이상", detail: "하루에도 여러 번 즐겨요", weekly: 14, weight: 400, frequency: 2 },
+] as const;
+const plans = [
+  { weight: 150, frequency: 2 }, { weight: 150, frequency: 4 },
+  { weight: 400, frequency: 2 }, { weight: 400, frequency: 4 },
+];
+const stages = ["taste", "routine", "plan", "review"] as const;
+const labels = ["커피 취향", "하루 커피 소비량", "추천 구독 구성", "신청 확인"];
+const headlines = ["어떤 커피를 좋아하세요?", "보통 커피를 얼마나 마시나요?", "당신에게 맞는 구독 구성이에요.", "나만의 커피 루틴이 완성됐어요."];
+
+function planHint(weight: number, frequency: number, weekly: number, minimum: boolean) {
+  const need = weekly * frequency * 20;
+  const difference = weight - need;
+  const supply = weight === 150 ? "약 7~8잔" : "20잔";
+  const balance = difference < 0
+    ? (minimum ? "최소 " : "약 ") + Math.abs(difference) + "g 부족"
+    : difference === 0 ? "소비량에 딱 맞아요" : "약 " + difference + "g 여유";
+  return supply + " 분량 · " + balance;
+}
 type Stage = (typeof stages)[number];
 type Screen = Stage | "intro" | "history" | "complete";
 export type SubscriptionRequest = { id: string; coffee_preference: string; frequency_weeks: number; weight_grams: number; status: string; created_at: string };
@@ -26,22 +46,24 @@ function SubmitButton() {
   return <button className="club-flow-primary" type="submit" disabled={pending}>{pending ? "신청 접수 중…" : "이 구성으로 신청하기"}<ArrowRight size={18} aria-hidden="true" /></button>;
 }
 
-export function SubscriptionBuilder({ signedIn, requests, historyError }: { signedIn: boolean; requests: SubscriptionRequest[]; historyError: boolean }) {
+export function SubscriptionBuilder({ requests, historyError }: { requests: SubscriptionRequest[]; historyError: boolean }) {
   const params = useSearchParams();
   const taste = tastes.find(item => item.value === params.get("taste"));
+  const routine = routines.find(item => item.value === params.get("cups"));
   const rawWeight = Number(params.get("weight"));
   const weight = [150, 400].includes(rawWeight) ? rawWeight : null;
   const rawFrequency = Number(params.get("frequency"));
   const frequency = [2, 4].includes(rawFrequency) ? rawFrequency : null;
   const requestedStep = params.get("step");
   const error = params.get("error");
-  const latest = signedIn ? requests[0] : undefined;
+  const latest = requests[0];
   let screen: Screen = "intro";
   if (params.get("requested") === "1" && latest) screen = "complete";
   else if (requestedStep === "history" || params.get("requested") === "1") screen = "history";
   else if (requestedStep === "taste") screen = "taste";
-  else if (requestedStep === "amount" || requestedStep === "frequency" || requestedStep === "review" || error) {
-    screen = !taste ? "taste" : requestedStep === "amount" || !weight ? "amount" : requestedStep === "frequency" || !frequency ? "frequency" : "review";
+  else if (requestedStep === "routine" || requestedStep === "plan" || requestedStep === "amount" || requestedStep === "frequency" || requestedStep === "review" || error) {
+    const wantsReview = requestedStep === "review" || error === "save";
+    screen = !taste ? "taste" : requestedStep === "routine" || !routine ? "routine" : !wantsReview || !weight || !frequency ? "plan" : "review";
   }
   const index = stages.findIndex(stage => stage === screen);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -59,6 +81,7 @@ export function SubscriptionBuilder({ signedIn, requests, historyError }: { sign
     if (next !== "intro") query.set("step", next);
     if (!fresh) {
       if (taste) query.set("taste", taste.value);
+      if (routine) query.set("cups", routine.value);
       if (weight) query.set("weight", String(weight));
       if (frequency) query.set("frequency", String(frequency));
     }
@@ -72,8 +95,13 @@ export function SubscriptionBuilder({ signedIn, requests, historyError }: { sign
     else window.history.pushState(null, "", href);
   }
 
-  const canContinue = screen === "taste" ? !!taste : screen === "amount" ? !!weight : screen === "frequency" ? !!frequency : false;
-  const reviewUrl = url("review");
+  const canContinue = screen === "taste" ? !!taste : screen === "routine" ? !!routine : screen === "plan" ? !!weight && !!frequency : false;
+  const orderedPlans = routine ? [...plans].sort((a, b) => Number(b.weight === routine.weight && b.frequency === routine.frequency) - Number(a.weight === routine.weight && a.frequency === routine.frequency)) : plans;
+  function nextStep() {
+    if (screen === "routine" && routine) {
+      navigate("plan", { weight: String(weight ?? routine.weight), frequency: String(frequency ?? routine.frequency) });
+    } else if (index >= 0 && index < 3) navigate(stages[index + 1]);
+  }
   const title = index >= 0 ? headlines[index] : screen === "history" ? "내 구독 신청 내역" : screen === "complete" ? "신청이 접수되었어요." : "매일의 커피, 나만의 리듬으로.";
   const back = screen === "history" || screen === "complete" || index === 0 ? "intro" : index > 0 ? stages[index - 1] : null;
 
@@ -102,20 +130,28 @@ export function SubscriptionBuilder({ signedIn, requests, historyError }: { sign
             <Icon size={23} strokeWidth={1.5} aria-hidden="true" /><span><strong>{item.title}</strong><small>{item.detail}</small></span><span className="club-flow-radio" aria-hidden="true">{taste?.value === item.value && <Check size={15} />}</span>
           </label>; })}
         </fieldset>}
-        {screen === "amount" && <>
-          <p className="club-flow-description">한 번에 받아볼 원두의 양을 정해주세요.</p>
-          <fieldset className="club-flow-choices"><legend className="sr-only">원두 용량</legend>
-            {[150, 400].map(value => <label key={value} className={"club-flow-choice club-flow-number" + (weight === value ? " is-selected" : "")}><input type="radio" name="weight" checked={weight === value} onChange={() => navigate("amount", { weight: String(value) }, true)} /><span><strong>{value}g</strong><small>{value === 150 ? "가볍게 즐기기" : "넉넉하게 즐기기"}</small></span><span className="club-flow-radio" aria-hidden="true">{weight === value && <Check size={15} />}</span></label>)}
+        {screen === "routine" && <>
+          <p className="club-flow-description">한 잔에 원두 20g을 사용한다고 가정해서 계산해 드릴게요.</p>
+          <fieldset className="club-flow-choices"><legend className="sr-only">커피 소비량</legend>
+            {routines.map(item => <label key={item.value} className={"club-flow-choice" + (routine?.value === item.value ? " is-selected" : "")}><input type="radio" name="cups" checked={routine?.value === item.value} onChange={() => navigate("routine", { cups: item.value, weight: String(item.weight), frequency: String(item.frequency) }, true)} /><Coffee size={22} strokeWidth={1.5} aria-hidden="true" /><span><strong>{item.title}</strong><small>{item.detail}</small></span><span className="club-flow-radio" aria-hidden="true">{routine?.value === item.value && <Check size={15} />}</span></label>)}
           </fieldset>
         </>}
-        {screen === "frequency" && <>
-          <p className="club-flow-description">당신의 소비 속도에 맞는 배송 주기를 선택하세요.</p>
-          <fieldset className="club-flow-choices"><legend className="sr-only">배송 주기</legend>
-            {[2, 4].map(value => <label key={value} className={"club-flow-choice club-flow-number" + (frequency === value ? " is-selected" : "")}><input type="radio" name="frequency" checked={frequency === value} onChange={() => navigate("frequency", { frequency: String(value) }, true)} /><span><strong>{value}주마다</strong><small>{value === 2 ? "자주, 신선하게" : "여유로운 커피 루틴"}</small></span><span className="club-flow-radio" aria-hidden="true">{frequency === value && <Check size={15} />}</span></label>)}
+        {screen === "plan" && routine && <>
+          <p className="club-flow-description">{routine.title} 기준 · {routine.value === "multiple" ? "최소 " : "약 "}{routine.weekly * 20}g / 주</p>
+          <fieldset className="club-flow-choices club-flow-plans"><legend className="sr-only">구독 구성 선택</legend>
+            {orderedPlans.map(plan => {
+              const recommended = plan.weight === routine.weight && plan.frequency === routine.frequency;
+              const selected = weight === plan.weight && frequency === plan.frequency;
+              return <label key={plan.weight + "-" + plan.frequency} className={"club-flow-choice club-flow-plan" + (selected ? " is-selected" : "")}><input type="radio" name="plan" checked={selected} onChange={() => navigate("plan", { weight: String(plan.weight), frequency: String(plan.frequency) }, true)} /><span><strong>{plan.weight}g · {plan.frequency}주마다 {recommended && <span className="club-flow-recommended">{routine.value === "multiple" ? "최대 구성" : "추천"}</span>}</strong><small>{planHint(plan.weight, plan.frequency, routine.weekly, routine.value === "multiple")}</small></span><span className="club-flow-radio" aria-hidden="true">{selected && <Check size={15} />}</span></label>;
+            })}
           </fieldset>
+          {routine.value === "multiple" && <p className="club-flow-note">하루 두 잔 이상이면 최대 구성도 부족할 수 있어요. 추가 원두는 온라인 숍에서 구매할 수 있습니다.</p>}
+          {routine.value === "occasional" && <p className="club-flow-plan-note">주 1~2잔은 평균 1.5잔으로 계산했어요.</p>}
+          <p className="club-flow-plan-note">원두 사용량에 따라 실제 소비 기간은 달라질 수 있어요.</p>
         </>}
         {screen === "review" && <>
-          <dl className="club-flow-summary">{[taste?.title, weight + "g", frequency + "주마다"].map((value, i) => <div key={stages[i]}><dt>{labels[i]}</dt><dd>{value}</dd><button type="button" onClick={() => navigate(stages[i])} aria-label={labels[i] + " 변경"}>변경</button></div>)}</dl>
+          <dl className="club-flow-summary">{[taste?.title, routine?.title, weight + "g · " + frequency + "주마다"].map((value, i) => <div key={stages[i]}><dt>{labels[i]}</dt><dd>{value}</dd><button type="button" onClick={() => navigate(stages[i])} aria-label={labels[i] + " 변경"}>변경</button></div>)}</dl>
+          {routine && weight && frequency && <p className="club-flow-plan-note">{planHint(weight, frequency, routine.weekly, routine.value === "multiple")} (1잔 20g 기준)</p>}
           <p className="club-flow-note">사전 신청 단계입니다. 가격, 정기결제 및 배송 일정은 추후 안내하며, 지금 결제되거나 배송이 시작되지 않습니다.</p>
         </>}
         {error && screen !== "history" && <p role="alert" className="club-flow-error">{error === "save" ? "신청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요." : "선택 내용을 다시 확인해 주세요."}</p>}
@@ -125,17 +161,17 @@ export function SubscriptionBuilder({ signedIn, requests, historyError }: { sign
         </>}
         {screen === "history" && <>
           {historyError && <p role="alert" className="club-flow-error">신청 내역을 불러오지 못했어요. 새로고침 후 다시 확인해 주세요.</p>}
-          {!signedIn ? <p className="club-flow-description">로그인하면 신청 내역을 확인할 수 있어요.</p> : !historyError && requests.length === 0 ? <p className="club-flow-description">아직 신청 내역이 없습니다.</p> : <div className="club-flow-history">{requests.map(item => <article key={item.id}><div><strong>{tastes.find(t => t.value === item.coffee_preference)?.title ?? item.coffee_preference}</strong><p>{item.weight_grams}g · {item.frequency_weeks}주마다</p><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</time></div><span>{item.status === "requested" ? "신청 접수" : item.status}</span></article>)}</div>}
+          {!historyError && requests.length === 0 ? <p className="club-flow-description">아직 신청 내역이 없습니다.</p> : <div className="club-flow-history">{requests.map(item => <article key={item.id}><div><strong>{tastes.find(t => t.value === item.coffee_preference)?.title ?? item.coffee_preference}</strong><p>{item.weight_grams}g · {item.frequency_weeks}주마다</p><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</time></div><span>{item.status === "requested" ? "신청 접수" : item.status}</span></article>)}</div>}
         </>}
       </section>
     </div>
     <footer className="club-flow-footer">
       <div className="club-flow-footer-inner">
         {screen === "intro" && <><button type="button" className="club-flow-primary" onClick={() => navigate("taste", {}, false, true)}>구독 시작하기<ArrowRight size={18} /></button><button className="club-flow-secondary" type="button" onClick={() => navigate("history")}>내 구독 신청 내역</button></>}
-        {index >= 0 && index < 3 && <button type="button" className="club-flow-primary" disabled={!canContinue} onClick={() => navigate(stages[index + 1])}>다음<ArrowRight size={18} /></button>}
-        {screen === "review" && (signedIn ? <form action={requestSubscription}><input type="hidden" name="coffee_preference" value={taste?.value ?? ""} /><input type="hidden" name="weight_grams" value={weight ?? ""} /><input type="hidden" name="frequency_weeks" value={frequency ?? ""} /><SubmitButton /></form> : <><Link className="club-flow-primary" href={"/login?next=" + encodeURIComponent(reviewUrl)}>로그인하고 신청하기<ArrowRight size={18} /></Link><Link className="club-flow-secondary" href={"/login?mode=sign-up&next=" + encodeURIComponent(reviewUrl)}>아직 회원이 아니신가요? 회원가입</Link></>)}
+        {index >= 0 && index < 3 && <button type="button" className="club-flow-primary" disabled={!canContinue} onClick={nextStep}>다음<ArrowRight size={18} /></button>}
+        {screen === "review" && <form action={requestSubscription}><input type="hidden" name="coffee_preference" value={taste?.value ?? ""} /><input type="hidden" name="cups" value={routine?.value ?? ""} /><input type="hidden" name="weight_grams" value={weight ?? ""} /><input type="hidden" name="frequency_weeks" value={frequency ?? ""} /><SubmitButton /></form>}
         {screen === "complete" && <><button type="button" className="club-flow-primary" onClick={() => navigate("history", {}, false, true)}>신청 내역 보기<ArrowRight size={18} /></button><Link href="/shop" className="club-flow-secondary">숍으로 돌아가기</Link></>}
-        {screen === "history" && (!signedIn ? <Link className="club-flow-primary" href={"/login?next=" + encodeURIComponent("/subscription?step=history")}>로그인<ArrowRight size={18} /></Link> : <button type="button" className="club-flow-primary" onClick={() => navigate("taste", {}, false, true)}>새 구독 신청하기<ArrowRight size={18} /></button>)}
+        {screen === "history" && <button type="button" className="club-flow-primary" onClick={() => navigate("taste", {}, false, true)}>새 구독 신청하기<ArrowRight size={18} /></button>}
       </div>
     </footer>
   </main>;
