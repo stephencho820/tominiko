@@ -178,7 +178,7 @@ export function SubscriptionBuilder({ requests, historyError }: { requests: Subs
         </>}
       </section>
     </div>
-    <footer className="club-flow-footer">
+    <footer className={"club-flow-footer" + (screen === "intro" ? " club-flow-footer-intro" : "")}>
       <div className="club-flow-footer-inner">
         {screen === "intro" && <><button type="button" className="club-flow-primary" onClick={() => navigate("taste", {}, false, true)}>구독 시작하기<ArrowRight size={18} /></button><button className="club-flow-secondary" type="button" onClick={() => navigate("history")}>내 구독 신청 내역</button></>}
         {index >= 0 && index < 3 && <button type="button" className="club-flow-primary" disabled={!canContinue} onClick={nextStep}>다음<ArrowRight size={18} /></button>}

@@ -123,3 +123,42 @@
 .club-flow-combo-rec button:disabled { border-color: transparent; color: var(--club-muted); cursor: default; }
 .club-flow-bags legend small { color: var(--club-muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
 .club-flow-combo-total p .club-flow-basis { font-size: 11px; color: var(--club-muted); }
+
+
+/* Intro screen: centered, quiet entrance sequence. */
+.club-flow-welcome .club-flow-panel {
+  transform: translateY(clamp(18px, 4vh, 46px));
+}
+.club-flow-welcome .club-flow-seal,
+.club-flow-welcome h1,
+.club-flow-welcome .club-flow-description,
+.club-flow-welcome .club-flow-intro-note {
+  opacity: 0;
+  animation: club-intro-rise .62s cubic-bezier(.22,.75,.25,1) forwards;
+}
+.club-flow-welcome .club-flow-seal { animation-delay: .08s; }
+.club-flow-welcome h1 { animation-delay: .2s; }
+.club-flow-welcome .club-flow-description { animation-delay: .32s; }
+.club-flow-welcome .club-flow-intro-note { animation-delay: .42s; }
+.club-flow-footer-intro .club-flow-footer-inner {
+  opacity: 0;
+  animation: club-intro-fade .56s ease-out .58s forwards;
+}
+@keyframes club-intro-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes club-intro-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-flow-welcome .club-flow-seal,
+  .club-flow-welcome h1,
+  .club-flow-welcome .club-flow-description,
+  .club-flow-welcome .club-flow-intro-note,
+  .club-flow-footer-intro .club-flow-footer-inner {
+    opacity: 1;
+    animation: none;
+  }
+}
