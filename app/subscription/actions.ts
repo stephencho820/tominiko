@@ -1,13 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { compositionForWeight } from "@/lib/subscription-plans";
 import { createClient } from "@/lib/supabase/server";
 
 export async function requestSubscription(formData: FormData) {
   const preference = String(formData.get("coffee_preference") ?? "");
   const frequency = Number(formData.get("frequency_weeks"));
   const weight = Number(formData.get("weight_grams"));
-  if (!["roaster_choice", "blend", "single_origin", "decaf"].includes(preference) || ![2, 4].includes(frequency) || ![150, 400].includes(weight)) redirect("/subscription?error=invalid");
+  if (!["roaster_choice", "blend", "single_origin", "decaf"].includes(preference) || ![2, 4].includes(frequency) || !compositionForWeight(weight)) redirect("/subscription?error=invalid");
   const cups = String(formData.get("cups") ?? "");
   const reviewParams = new URLSearchParams({ step: "review", taste: preference, weight: String(weight), frequency: String(frequency) });
   if (["occasional", "alternate", "daily", "multiple"].includes(cups)) reviewParams.set("cups", cups);
