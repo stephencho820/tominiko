@@ -1,3 +1,4 @@
+import { grindLabel } from "@/lib/product-contract";
 import tls from "node:tls";
 import { compositionLabel, SUBSCRIPTION_TASTE_NAMES } from "@/lib/subscription-plans";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -193,5 +194,42 @@ export async function notifyAdminsOfNewSubscription(subscriptionId: string) {
     await sendGmail(recipients, "[Zero Degrees Club] 신규 구독 신청", body);
   } catch (error) {
     console.error("Admin subscription notification failed:", error instanceof Error ? error.message : "Unknown error");
+  }
+}
+
+export async function notifyCustomerOfOrder(id: string) {
+  if (!process.env.GMAIL_SMTP_USER || !process.env.GMAIL_APP_PASSWORD) return;
+  try {
+    const db = createServiceClient();
+    const { data: order, error } = await db.from("orders")
+      .select("email,order_number,order_source,delivery_method,payment_status,payment_method,order_status,final_amount")
+      .eq("id", id).single();
+    if (error || !order) throw new Error();
+    const email = order.email?.trim();
+    if (!email || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) ||
+        order.order_source === "tasting_room" || order.order_status === "cancelled") return;
+    const pending = order.payment_status === "pending" && order.payment_method === "BANK_TRANSFER";
+    if (!pending && order.payment_status !== "paid") return;
+    const { data: rows, error: itemError } = await db.from("order_items")
+      .select("product_name,weight,grind,quantity").eq("order_id", id);
+    if (itemError || !rows?.length) throw new Error();
+    const items = rows as Pick<OrderEmailItem, "product_name" | "weight" | "grind" | "quantity">[];
+    const beans = items.some(item => /^(150|400)g$/i.test(item.weight ?? ""));
+    const pickup = order.delivery_method === "pickup";
+    const promiseText = beans
+      ? (pickup ? "원두는 갓 볶아 픽업하실 수 있도록 준비하겠습니다." : "주문하신 원두는 갓 볶아 바로 포장해 보내드리겠습니다.")
+      : (pickup ? "픽업하실 수 있도록 정성껏 준비하겠습니다." : "주문하신 상품은 정성껏 포장해 보내드리겠습니다.");
+    const body = [
+      "안녕하세요. Casa di Stefano입니다.", "소중한 주문 감사합니다.", "",
+      pending ? "입금 확인 후 " + promiseText : promiseText, "",
+      "주문번호 " + order.order_number,
+      ...items.map(item => [item.product_name, item.weight, grindLabel(item.grind), item.quantity + "개"].filter(Boolean).join(" · ")),
+      ...(order.final_amount != null ? [(pending ? "입금 예정 금액 " : "결제 금액 ") + Number(order.final_amount).toLocaleString("ko-KR") + "원"] : []),
+      "", "주문에 관한 문의나 요청 사항은 카카오톡으로 편하게 남겨주세요.",
+      "https://pf.kakao.com/_ugxkvX/chat", "", "Casa di Stefano", "Zero Degrees Roasters",
+    ];
+    await sendGmail([email], "[Casa di Stefano] 주문이 접수되었습니다", body.join("\n"));
+  } catch {
+    console.error("Customer order email failed");
   }
 }
