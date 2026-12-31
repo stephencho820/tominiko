@@ -285,7 +285,7 @@ export async function notifyCustomerOfOrder(id: string) {
     const [opening, closing] = message();
     const letter = [
       order.customer_name?.trim() ? order.customer_name.trim() + "님께" : "고객님께",
-      opening, (pending ? "입금 확인 후 " : "") + promiseText, closing,
+      opening, promiseText, closing,
     ];
     const lines = items.map(item => [
       [item.product_name, item.weight, item.selected_option, grindLabel(item.grind), item.quantity + "개"].filter(Boolean).join(" · "),
