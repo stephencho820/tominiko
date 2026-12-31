@@ -1,4 +1,4 @@
-import { grindLabel } from "@/lib/product-contract";
+import { grindLabel, MERCH_SIZES } from "@/lib/product-contract";
 import tls from "node:tls";
 import { compositionLabel, SUBSCRIPTION_TASTE_NAMES } from "@/lib/subscription-plans";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -222,6 +222,7 @@ export async function notifyCustomerOfOrder(id: string) {
       .select("product_name,weight,grind,quantity,subtotal,selected_option").eq("order_id", id);
     if (itemError || !rows?.length) throw new Error();
     const items = rows as Pick<OrderEmailItem, "product_name" | "weight" | "grind" | "quantity" | "subtotal" | "selected_option">[];
+    const merchOnly = items.every(item => MERCH_SIZES.some(size => size === item.weight));
     const beans = items.some(item => /^(150|400)g$/i.test(item.weight ?? ""));
     const pickup = order.delivery_method === "pickup";
     const promiseText = beans
@@ -237,7 +238,8 @@ export async function notifyCustomerOfOrder(id: string) {
       beans ? "저희 커피를 선택해 주셔서 감사합니다." : "Casa di Stefano와 함께해 주셔서 감사합니다.",
       ...(beans ? ["커피를 볶을 때마다 이 원두가 한 잔의 커피가 될 순간을 떠올립니다. 원두마다 지닌 향과 맛이 잘 살아나도록 정성껏 볶겠습니다."] : []),
       (pending ? "입금 확인 후 " : "") + promiseText,
-      beans ? "저희 커피와 함께하는 시간이 하루 중 잠깐의 쉼이 되기를 바랍니다." : "기분 좋은 하루 보내세요.",
+      beans ? "저희 커피와 함께하는 시간이 하루 중 잠깐의 쉼이 되기를 바랍니다." :
+        merchOnly ? "한 잔의 커피에서 시작된 저희의 이야기가 이제 당신의 일상 속에서도 함께하기를 바랍니다." : "기분 좋은 하루 보내세요.",
     ];
     const lines = items.map(item => [
       [item.product_name, item.weight, item.selected_option, grindLabel(item.grind), item.quantity + "개"].filter(Boolean).join(" · "),
