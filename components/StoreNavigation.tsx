@@ -19,7 +19,7 @@ export function StoreNavigation({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     if (previous.current === path) return;
     previous.current = path;
-    if (path.startsWith("/admin") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (path === "/" || path === "/shop" || path.startsWith("/shop/") || path.startsWith("/admin") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const main = document.querySelector<HTMLElement>(".home-chrome > main, .site-shell > main, body > main");
     if (!main?.animate) return;
     const effect = main.animate([
