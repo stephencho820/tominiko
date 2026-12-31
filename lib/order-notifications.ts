@@ -60,7 +60,7 @@ async function expect(reply: Promise<Reply>, code: number) {
   if (response.code !== code) throw new Error(`SMTP expected ${code}, got ${response.code}`);
 }
 
-async function sendGmail(to: string[], subject: string, body: string, html?: string) {
+export async function sendGmail(to: string[], subject: string, body: string, html?: string) {
   const username = process.env.GMAIL_SMTP_USER?.trim();
   const password = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
   if (!username || !password) {

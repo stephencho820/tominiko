@@ -79,12 +79,13 @@ export default function Login() {
 		setIsSubmitting(true);
 		try {
 			const supabase = createClient();
+			const choices = new FormData(event.currentTarget);
 			const result = mode === "sign-in"
 				? await supabase.auth.signInWithPassword({ email, password })
 				: await supabase.auth.signUp({
 						email,
 						password,
-						options: { emailRedirectTo: `${window.location.origin}/auth/callback${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ""}` },
+						options: { data: { casa_optin_letter: choices.has("letter"), casa_optin_coupon: choices.has("coupon") }, emailRedirectTo: `${window.location.origin}/auth/callback${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ""}` },
 					});
 
 			if (result.error) {
@@ -151,8 +152,15 @@ export default function Login() {
 				{isSignUp && <>
 					<label className="mt-2 sans text-xs font-bold tracking-[.08em]" htmlFor="confirm-password">비밀번호 확인</label>
 					<input id="confirm-password" type="password" required minLength={6} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="border border-[var(--line)] bg-[var(--paper)] px-4 py-3 focus:border-[var(--ink)] focus:outline-none" />
-				</>}
-				<button type="submit" disabled={isSubmitting} className="button-primary mt-4 p-4 sans text-xs font-bold tracking-[.12em] disabled:cursor-wait disabled:opacity-60">
+          <fieldset className="mt-3 grid gap-2 text-sm leading-relaxed">
+            <legend className="mb-2 font-semibold">가끔, 편지를 보내드립니다.</legend>
+            <p className="text-xs">커피를 볶으며 떠오른 생각과 일상에서 발견한 작은 행복을 담아 가끔 한 통의 편지를 보내드립니다.</p>
+            <label><input type="checkbox" name="letter" /> 스테파노의 편지 받기 (선택)</label>
+            <label><input type="checkbox" name="coupon" /> 쿠폰 및 특별한 혜택 받기 (선택)</label>
+            <p className="text-xs">선택한 소식의 광고성 이메일 수신 및 이메일 주소 이용에 동의합니다. 해지 시까지 이용하며, 동의하지 않아도 가입할 수 있습니다. 마이페이지에서 언제든 변경할 수 있습니다.</p>
+          </fieldset>
+        </>}
+        <button type="submit" disabled={isSubmitting} className="button-primary mt-4 p-4 sans text-xs font-bold tracking-[.12em] disabled:cursor-wait disabled:opacity-60">
 					{isSubmitting ? "처리 중..." : isSignUp ? "이메일로 가입하기" : "이메일로 로그인"}
 				</button>
 			</form>

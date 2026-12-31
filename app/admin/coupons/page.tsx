@@ -1,3 +1,6 @@
+import { scheduleCasaMail } from "@/lib/casa-mail";
+import { MailQueue } from "@/components/MailQueue";
+export const maxDuration = 300;
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createServiceClient } from "@/lib/supabase/service";
 import { redirect } from "next/navigation";
@@ -15,8 +18,9 @@ async function save(form: FormData) {
  const starts=new Date(String(form.get("starts"))+"T00:00:00+09:00");
  const ends=new Date(String(form.get("ends"))+"T23:59:59+09:00");
  if (!Number.isFinite(+starts)||!Number.isFinite(+ends)||ends<=starts) throw new Error("기간을 확인하세요.");
- const {error}=await createServiceClient().from("season_coupons").insert({code,name:String(form.get("name")).trim(),kind,value,minimum,starts_at:starts.toISOString(),ends_at:ends.toISOString(),usage_limit:limit?Number(limit):null,member_only:form.has("member"),once_per_member:form.has("once"),stackable:form.has("stack"),active:form.has("active")});
+ const {error}=await createServiceClient().from("season_coupons").insert({code,casa_send:form.has("mail") && form.has("active"),name:String(form.get("name")).trim(),kind,value,minimum,starts_at:starts.toISOString(),ends_at:ends.toISOString(),usage_limit:limit?Number(limit):null,member_only:form.has("member"),once_per_member:form.has("once"),stackable:form.has("stack"),active:form.has("active")});
  if(error) throw new Error("쿠폰 생성 실패: "+error.message);
+ if(form.has("mail") && form.has("active")) scheduleCasaMail();
  revalidatePath("/admin/coupons");
 }
 async function toggle(form:FormData){
@@ -40,6 +44,7 @@ export default async function Coupons(){
  return <main className="admin-main admin-coupon-page">
   <div className="admin-page-heading"><div><h1>쿠폰 관리</h1><p>할인 코드를 만들고 고객에게 공유하세요.</p></div></div>
   {error&&<p role="alert" className="admin-form-error">쿠폰 목록을 불러오지 못했습니다.</p>}
+  <MailQueue topic="coupon" />
   <div className="coupon-overview">
    <div className="coupon-metric"><span>전체 쿠폰</span><strong>{error?"—":coupons.length}개</strong></div>
    <div className="coupon-metric"><span>사용 가능</span><strong>{error?"—":coupons.filter(c=>status(c)==="사용 가능").length}개</strong></div>
@@ -63,6 +68,7 @@ export default async function Coupons(){
      <label><input name="once" type="checkbox"/> 회원당 1회 (로그인 필요)</label>
      <label><input name="stack" type="checkbox"/> 신규 회원 할인 중복 허용</label>
      <label><input name="active" type="checkbox"/> 즉시 활성화</label>
+     <label><input name="mail" type="checkbox"/> 생성 시 혜택 수신 동의 회원에게 메일 보내기 (즉시 활성화 체크 필요 · 시작일이 미래여도 지금 안내)</label>
     </fieldset>
     <div className="coupon-form-footer"><small>기간은 한국시간 기준입니다.</small><button className="admin-primary-button" type="submit">쿠폰 생성</button></div>
    </form>
