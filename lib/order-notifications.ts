@@ -1,4 +1,5 @@
-import { grindLabel, MERCH_SIZES } from "@/lib/product-contract";
+import { shopCategory } from "@/lib/shop-tags";
+import { grindLabel, COFFEE_BAG_SIZES } from "@/lib/product-contract";
 import tls from "node:tls";
 import { compositionLabel, SUBSCRIPTION_TASTE_NAMES } from "@/lib/subscription-plans";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -219,27 +220,72 @@ export async function notifyCustomerOfOrder(id: string) {
     const pending = order.payment_status === "pending" && order.payment_method === "BANK_TRANSFER";
     if (!pending && order.payment_status !== "paid") return;
     const { data: rows, error: itemError } = await db.from("order_items")
-      .select("product_name,weight,grind,quantity,subtotal,selected_option").eq("order_id", id);
+      .select("product_id,product_name,weight,grind,quantity,subtotal,selected_option").eq("order_id", id);
     if (itemError || !rows?.length) throw new Error();
-    const items = rows as Pick<OrderEmailItem, "product_name" | "weight" | "grind" | "quantity" | "subtotal" | "selected_option">[];
-    const merchOnly = items.every(item => MERCH_SIZES.some(size => size === item.weight));
-    const beans = items.some(item => /^(150|400)g$/i.test(item.weight ?? ""));
+    const items = rows as Array<{ product_id: string | null } & Pick<OrderEmailItem, "product_name" | "weight" | "grind" | "quantity" | "subtotal" | "selected_option">>;
+    type CatalogItem = Parameters<typeof shopCategory>[0] & { id: string };
+    const ids = [...new Set(items.flatMap(item => item.product_id ? [item.product_id] : []))];
+    const catalog = new Map<string, CatalogItem>();
+    if (ids.length) {
+      const { data, error: catalogError } = await db.from("products")
+        .select("id,product_format,discovery_tags").in("id", ids);
+      if (catalogError) console.warn("Order letter using saved item options");
+      for (const product of (data ?? []) as CatalogItem[]) catalog.set(product.id, product);
+    }
+    const categories = new Set<ReturnType<typeof shopCategory> | "unknown">();
+    for (const item of items) {
+      const product = catalog.get(item.product_id ?? "");
+      if (item.product_name?.trim() === "Coffee Letter Set") {
+        categories.add("beans");
+        categories.add("coffee_bag");
+      } else if (product?.product_format) categories.add(shopCategory(product));
+      else if (/^(150|400)g$/i.test(item.weight ?? "")) categories.add("beans");
+      else if (COFFEE_BAG_SIZES.some(size => size === item.weight)) categories.add("coffee_bag");
+      else categories.add("unknown");
+    }
+    const beans = categories.has("beans");
+    const mixed = categories.size > 1;
     const pickup = order.delivery_method === "pickup";
     const promiseText = beans
-      ? (pickup ? "원두는 갓 볶아 픽업하실 수 있도록 준비하겠습니다." : "주문하신 원두는 갓 볶아 바로 포장해 보내드리겠습니다.")
+      ? mixed
+        ? "원두는 갓 볶고, 함께 주문하신 상품도 하나하나 정성껏 포장해 " + (pickup ? "픽업하실 수 있도록 준비하겠습니다." : "바로 보내드리겠습니다.")
+        : (pickup ? "원두는 갓 볶아 픽업하실 수 있도록 준비하겠습니다." : "주문하신 원두는 갓 볶아 바로 포장해 보내드리겠습니다.")
       : (pickup ? "픽업하실 수 있도록 정성껏 준비하겠습니다." : "주문하신 상품은 정성껏 포장해 보내드리겠습니다.");
     const escapeHtml = (v: unknown) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
     const won = (v: number | null) => v == null ? "" : Number(v).toLocaleString("ko-KR") + "원";
     const gift = ["gift", "season"].includes(order.gift_purpose ?? "");
     const delivery = order.delivery_method === "local_delivery" ? "직접 배송" : pickup ? "매장 픽업" : "택배 배송";
+    const greeting = "Casa di Stefano와 함께해 주셔서 감사합니다.";
+    function message(): [string, string] {
+      if (mixed && beans) return [
+        "저희 원두와 함께 커피 한 잔의 즐거움을 더해 줄 상품들을 골라 주셔서 감사합니다.",
+        "한 잔의 커피에서 시작된 저희의 이야기가 당신의 일상 곳곳에 스며들기를 바랍니다.",
+      ];
+      if (mixed) return [
+        "커피를 즐기는 저마다의 방식이 참 좋습니다. 그 시간에 함께할 물건들을 저희에게서 골라 주셔서 감사합니다.",
+        "고르신 것들을 하나씩 꺼내 쓰실 때마다 좋아하는 카페에 들른 듯 반가운 마음이 들기를 바랍니다.",
+      ];
+      if (beans) return [
+        "저희 커피를 선택해 주셔서 감사합니다. 커피를 볶을 때마다 이 원두가 한 잔의 커피가 될 순간을 떠올립니다.",
+        "저희 커피와 함께하는 시간이 하루 중 잠깐의 쉼이 되기를 바랍니다.",
+      ];
+      if (categories.has("coffee_bag")) return [
+        "저희 커피백을 선택해 주셔서 감사합니다. 아침을 여는 책상에서도, 낯선 여행지의 작은 방에서도 좋아하는 커피를 즐기실 수 있도록 한 잔씩 담았습니다.",
+        "어디에 계시든 커피가 우러나는 몇 분만큼은 온전히 나를 위한 시간이 되기를 바랍니다.",
+      ];
+      if (categories.has("accessories")) return [
+        "커피를 내리는 시간에 함께할 도구를 골라 주셔서 감사합니다.",
+        "마음에 드는 도구를 손에 쥐고 내 취향에 꼭 맞는 한 잔을 찾아가는 즐거움을 오래 누리시길 바랍니다.",
+      ];
+      if (categories.has("merchandise")) return [greeting,
+        "한 잔의 커피에서 시작된 저희의 이야기가 이제 당신의 일상 속에서도 함께하기를 바랍니다."];
+      return [greeting, "기분 좋은 하루 보내세요."];
+    }
+    const [opening, closing] = message();
     const letter = [
       order.customer_name?.trim() ? order.customer_name.trim() + "님께" : "고객님께",
-      beans ? "저희 커피를 선택해 주셔서 감사합니다." : "Casa di Stefano와 함께해 주셔서 감사합니다.",
-      ...(beans ? ["커피를 볶을 때마다 이 원두가 한 잔의 커피가 될 순간을 떠올립니다. 원두마다 지닌 향과 맛이 잘 살아나도록 정성껏 볶겠습니다."] : []),
-      (pending ? "입금 확인 후 " : "") + promiseText,
-      beans ? "저희 커피와 함께하는 시간이 하루 중 잠깐의 쉼이 되기를 바랍니다." :
-        merchOnly ? "한 잔의 커피에서 시작된 저희의 이야기가 이제 당신의 일상 속에서도 함께하기를 바랍니다." : "기분 좋은 하루 보내세요.",
+      opening, (pending ? "입금 확인 후 " : "") + promiseText, closing,
     ];
     const lines = items.map(item => [
       [item.product_name, item.weight, item.selected_option, grindLabel(item.grind), item.quantity + "개"].filter(Boolean).join(" · "),
