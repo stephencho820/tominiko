@@ -59,7 +59,7 @@ async function expect(reply: Promise<Reply>, code: number) {
   if (response.code !== code) throw new Error(`SMTP expected ${code}, got ${response.code}`);
 }
 
-async function sendGmail(to: string[], subject: string, body: string) {
+async function sendGmail(to: string[], subject: string, body: string, html?: string) {
   const username = process.env.GMAIL_SMTP_USER?.trim();
   const password = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
   if (!username || !password) {
@@ -80,16 +80,24 @@ async function sendGmail(to: string[], subject: string, body: string) {
     }
     if (!accepted.length) throw new Error("All order email recipients rejected");
     await expect(conn.send("DATA"), 354);
-    const safeBody = body.replace(/\r?\n/g, "\r\n").replace(/(^|\r\n)\./g, "$1..");
+    const part = (type: string, value: string) => [
+      "Content-Type: text/" + type + "; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      Buffer.from(value.replace(/\r?\n/g, "\r\n"), "utf8").toString("base64").match(/.{1,76}/g)?.join("\r\n") ?? "",
+    ];
+    const boundary = "casa_order_alternative";
     const message = [
       "From: CASA DI STEFANO <" + username + ">",
       "To: " + accepted.join(", "),
       "Subject: =?UTF-8?B?" + Buffer.from(subject, "utf8").toString("base64") + "?=",
       "MIME-Version: 1.0",
-      "Content-Type: text/plain; charset=UTF-8",
-      "Content-Transfer-Encoding: base64",
-      "",
-      Buffer.from(safeBody, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n").trimEnd(),
+      ...(html ? [
+        'Content-Type: multipart/alternative; boundary="' + boundary + '"', "",
+        "--" + boundary, ...part("plain", body),
+        "--" + boundary, ...part("html", html),
+        "--" + boundary + "--",
+      ] : part("plain", body)),
     ].join("\r\n");
     await expect(conn.send(message + "\r\n."), 250);
     console.info("Order email accepted by SMTP:", accepted.length, "of", to.length, "recipients");
@@ -202,7 +210,7 @@ export async function notifyCustomerOfOrder(id: string) {
   try {
     const db = createServiceClient();
     const { data: order, error } = await db.from("orders")
-      .select("email,order_number,order_source,delivery_method,payment_status,payment_method,order_status,final_amount")
+      .select("email,customer_name,gift_purpose,gift_box_count,shipping_fee,discount_amount,gift_packaging_fee,order_number,order_source,delivery_method,payment_status,payment_method,order_status,final_amount")
       .eq("id", id).single();
     if (error || !order) throw new Error();
     const email = order.email?.trim();
@@ -211,24 +219,63 @@ export async function notifyCustomerOfOrder(id: string) {
     const pending = order.payment_status === "pending" && order.payment_method === "BANK_TRANSFER";
     if (!pending && order.payment_status !== "paid") return;
     const { data: rows, error: itemError } = await db.from("order_items")
-      .select("product_name,weight,grind,quantity").eq("order_id", id);
+      .select("product_name,weight,grind,quantity,subtotal,selected_option").eq("order_id", id);
     if (itemError || !rows?.length) throw new Error();
-    const items = rows as Pick<OrderEmailItem, "product_name" | "weight" | "grind" | "quantity">[];
+    const items = rows as Pick<OrderEmailItem, "product_name" | "weight" | "grind" | "quantity" | "subtotal" | "selected_option">[];
     const beans = items.some(item => /^(150|400)g$/i.test(item.weight ?? ""));
     const pickup = order.delivery_method === "pickup";
     const promiseText = beans
       ? (pickup ? "원두는 갓 볶아 픽업하실 수 있도록 준비하겠습니다." : "주문하신 원두는 갓 볶아 바로 포장해 보내드리겠습니다.")
       : (pickup ? "픽업하실 수 있도록 정성껏 준비하겠습니다." : "주문하신 상품은 정성껏 포장해 보내드리겠습니다.");
-    const body = [
-      "안녕하세요. Casa di Stefano입니다.", "소중한 주문 감사합니다.", "",
-      pending ? "입금 확인 후 " + promiseText : promiseText, "",
-      "주문번호 " + order.order_number,
-      ...items.map(item => [item.product_name, item.weight, grindLabel(item.grind), item.quantity + "개"].filter(Boolean).join(" · ")),
-      ...(order.final_amount != null ? [(pending ? "입금 예정 금액 " : "결제 금액 ") + Number(order.final_amount).toLocaleString("ko-KR") + "원"] : []),
-      "", "주문에 관한 문의나 요청 사항은 카카오톡으로 편하게 남겨주세요.",
-      "https://pf.kakao.com/_ugxkvX/chat", "", "Casa di Stefano", "Zero Degrees Roasters",
+    const escapeHtml = (v: unknown) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+    const won = (v: number | null) => v == null ? "" : Number(v).toLocaleString("ko-KR") + "원";
+    const gift = ["gift", "season"].includes(order.gift_purpose ?? "");
+    const delivery = order.delivery_method === "local_delivery" ? "직접 배송" : pickup ? "매장 픽업" : "택배 배송";
+    const letter = [
+      order.customer_name?.trim() ? order.customer_name.trim() + "님께" : "고객님께",
+      beans ? "저희 커피를 선택해 주셔서 감사합니다." : "Casa di Stefano와 함께해 주셔서 감사합니다.",
+      ...(beans ? ["커피를 볶을 때마다 이 원두가 한 잔의 커피가 될 순간을 떠올립니다. 원두마다 지닌 향과 맛이 잘 살아나도록 정성껏 볶겠습니다."] : []),
+      (pending ? "입금 확인 후 " : "") + promiseText,
+      beans ? "저희 커피와 함께하는 시간이 하루 중 잠깐의 쉼이 되기를 바랍니다." : "기분 좋은 하루 보내세요.",
     ];
-    await sendGmail([email], "[Casa di Stefano] 주문이 접수되었습니다", body.join("\n"));
+    const lines = items.map(item => [
+      [item.product_name, item.weight, item.selected_option, grindLabel(item.grind), item.quantity + "개"].filter(Boolean).join(" · "),
+      won(item.subtotal),
+    ]);
+    const details = [
+      ...lines,
+      ["수령 방법", delivery],
+      ["선물 포장", gift ? "신청 · " + (order.gift_box_count ?? 1) + "상자" : order.gift_purpose === "personal" ? "미신청" : "미확인"],
+      ...(order.gift_packaging_fee ? [["포장비", won(order.gift_packaging_fee)]] : []),
+      ...(order.shipping_fee ? [["배송비", won(order.shipping_fee)]] : []),
+      ...(order.discount_amount ? [["할인", "−" + won(order.discount_amount)]] : []),
+      [pending ? "입금 예정 금액" : "결제 금액", won(order.final_amount)],
+    ];
+    const chat = "https://pf.kakao.com/_ugxkvX/chat";
+    const body = [...letter, "With gratitude, Stefano", "주문번호 " + order.order_number,
+      ...details.map(row => row.join("  ")), "카카오톡 문의 " + chat, "Casa di Stefano · Zero Degrees Roasters"];
+    const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#eeece4;color:#36392e">
+<div style="display:none;max-height:0;overflow:hidden">주문이 접수되었습니다. 주문 내역과 수령 방법을 확인해 주세요.</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 10px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#fffcf4" style="max-width:570px;border-top:4px solid #596348">
+<tr><td align="center" style="padding:24px 12px 0;color:#525e42;font:italic 30px Georgia,serif">
+❧<br>Casa di Stefano<div style="font:10px Arial,sans-serif;letter-spacing:3px;margin-top:7px">ZERO DEGREES ROASTERS</div></td></tr>
+<tr><td style="padding:30px 7%;font:16px/1.95 Georgia,'AppleMyungjo',Batang,serif;word-break:keep-all;overflow-wrap:anywhere">
+<div style="text-align:center;font:italic 21px Georgia,serif;color:#897454;margin-bottom:32px">A little letter for you.</div>
+${letter.map(line => '<p style="margin:0 0 15px">' + escapeHtml(line) + '</p>').join("")}
+<div style="text-align:right;color:#596348;font:italic 14px Georgia,serif">With gratitude,<br><span style="font:italic 30px 'Snell Roundhand','Brush Script MT',Georgia,serif">Stefano</span></div>
+<div style="border-top:1px solid #d8d3c3;padding-top:22px;margin-top:27px;font:22px Georgia,serif">Your Order</div>
+<div style="font:12px Arial,sans-serif;color:#716d60;margin:8px 0 16px">주문번호 ${escapeHtml(order.order_number)}</div>
+<table width="100%" cellspacing="0" cellpadding="0" style="font:14px/1.6 Arial,sans-serif;color:#36392e">
+${details.map(([key,value],i) => {
+  const style = i === details.length - 1 ? "border-top:1px solid #c4c5b3;font-weight:bold;padding:14px 0" : "padding:7px 0";
+  return '<tr><td style="' + style + '">' + escapeHtml(key) + '</td><td align="right" style="' + style + ';padding-left:10px;white-space:nowrap">' + escapeHtml(value) + '</td></tr>';
+}).join("")}</table>
+<div style="text-align:center;margin:22px 0 6px"><a href="${chat}" style="display:inline-block;background:#535f42;color:#fffdf6;text-decoration:none;padding:14px 30px;border-radius:4px;font:14px Arial,sans-serif">카카오톡으로 문의하기</a></div>
+</td></tr></table></td></tr></table></body></html>`;
+    await sendGmail([email], "[Casa di Stefano] 주문이 접수되었습니다", body.join("\n\n"), html);
   } catch {
     console.error("Customer order email failed");
   }
