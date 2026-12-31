@@ -1,9 +1,9 @@
 import { COFFEE_BAG_SIZES, isCoffeeBagFlavor, isSize, normalizeGrind, validVariantId } from "@/lib/product-contract";
 import { hasMemberFreeShipping } from "@/lib/membership";
 import { getMemberStatus } from "@/lib/member-status";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { hashAccessToken } from "@/lib/order-access";
-import { notifyAdminsOfNewOrder } from "@/lib/order-notifications";
+import { notifyAdminsOfNewOrder, notifyCustomerOfOrder } from "@/lib/order-notifications";
 import { hasSupabaseEnv } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -159,6 +159,7 @@ export async function POST(request: Request) {
     if(markError||!marked?.length){const {data:existing}=await supabase.from("orders").select("payment_method").eq("id",order.order_id).maybeSingle();if(existing?.payment_method!=="BANK_TRANSFER")return NextResponse.json({error:"계좌이체 주문을 등록하지 못했습니다."},{status:409});}
   }
   if (newlyRegisteredBankOrder) {
+    after(() => notifyCustomerOfOrder(String(order.order_id)));
     await notifyAdminsOfNewOrder({ id: String(order.order_id) });
   }
   return NextResponse.json({
