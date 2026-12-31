@@ -88,11 +88,15 @@ const paymentMethodLabels: Record<string, string> = {
 };
 
 function itemText(item: OrderEmailItem, index: number) {
-  const option = first(item.selected_option, [item.weight, grindLabel(item.grind, true)].filter(Boolean).join(" / "));
+  const grind = grindLabel(item.grind, true);
+  const selected = first(item.selected_option);
+  const weight = first(item.weight);
+  const option = [weight && !selected.includes(weight) ? weight : "", selected, item.grind === "Coffee Bag" && !selected ? grind : ""].filter(Boolean).join(" / ");
   const quantity = Number.isFinite(Number(item.quantity)) ? Number(item.quantity) : 0;
   return [
     String(index + 1) + ". " + field(item.product_name),
     "   옵션: " + (option ? singleLine(option) : "기본 옵션"),
+    ...(grind && item.grind !== "Coffee Bag" ? ["   분쇄 여부: " + singleLine(grind)] : []),
     "   수량: " + quantity + "개",
     "   단가: " + money(item.unit_price),
     "   상품금액: " + money(item.subtotal),
@@ -105,6 +109,7 @@ export function formatAdminOrderEmail(
   adminUrl: string,
 ) {
   const isTasting = order.order_source === "tasting_room";
+  const gift = order.gift_purpose === "gift" || order.gift_purpose === "season";
   const isPickup = order.delivery_method === "pickup";
   const recipient = first(order.recipient_name, order.customer_name);
   const recipientPhone = first(order.recipient_phone, order.phone);
@@ -128,7 +133,14 @@ export function formatAdminOrderEmail(
     "주문번호: " + field(order.order_number),
     "주문일시: " + orderedAt + " (한국시간)",
     "주문채널: " + channel,
-    ...(isTasting ? [] : ["구매 용도: " + giftPurposeLabel(order.gift_purpose, order.gift_label), ...(order.gift_purpose==="gift"||order.gift_purpose==="season"?["선물 상자 수: "+(order.gift_box_count??1)+"개",...(order.gift_packaging_note?["포장 요청: "+order.gift_packaging_note.split(/\r?\n/).map(singleLine).join("\n  ")]:[])]:[])]),
+    ...(isTasting ? [] : [
+      "선물 포장: " + (gift ? "신청" : order.gift_purpose === "personal" ? "미신청" : "미확인"),
+      ...(gift ? [
+        "구매 용도: " + singleLine(giftPurposeLabel(order.gift_purpose, order.gift_label)),
+        "선물 상자 수: " + (order.gift_box_count ?? 1) + "개",
+        "포장 요청: " + (singleLine(order.gift_packaging_note ?? "") || "없음"),
+      ] : []),
+    ]),
     "수령방식: " + (methodLabels[order.delivery_method ?? ""] ?? field(order.delivery_method)),
     "",
     "■ 주문 상품 (" + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + "개)",
@@ -163,7 +175,7 @@ export function formatAdminOrderEmail(
     "상품금액: " + money(order.product_subtotal ?? order.subtotal),
     "할인: " + money(order.discount_amount ?? 0),
     "배송비: " + money(order.shipping_fee ?? 0),
-    ...(order.gift_purpose==="gift"||order.gift_purpose==="season"?["선물 포장비: "+money(order.gift_packaging_fee??0)]:[]),
+    ...(gift?["선물 포장비: "+money(order.gift_packaging_fee??0)]:[]),
     "최종 주문금액: " + money(order.final_amount ?? order.total),
     "",
     "■ 주문 / 결제 상태",
