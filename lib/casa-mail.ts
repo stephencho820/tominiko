@@ -1,3 +1,4 @@
+import { instagramEmailFooter } from "@/lib/instagram";
 import "server-only";
 import { after } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -52,7 +53,7 @@ async function deliver(db:ReturnType<typeof createServiceClient>, job:Job) {
   <p style="text-align:center;margin:30px 0"><a style="display:inline-block;background:#535f42;color:white;padding:12px 22px;text-decoration:none;font:14px Arial,sans-serif" href="${link}">${cta} →</a></p>
   <p style="text-align:right;font:italic 17px Georgia,serif">${sign}<br>Stefano</p>
   <div style="border-top:1px solid #d8d3c3;padding-top:16px;font:12px/1.8 Arial,sans-serif">${esc(address)}<br>
-  <a style="color:#39422e" href="${stop}">${topic} 무료 수신 거부</a></div></td></tr></table></td></tr></table></body></html>`;
+  <a style="color:#39422e" href="${stop}">${topic} 무료 수신 거부</a></div>${instagramEmailFooter}</td></tr></table></td></tr></table></body></html>`;
   const {data:consent,error}=await db.from("casa_mail_optins").select("topic").eq("token",job.unsubscribe).eq("topic",job.kind).maybeSingle();
   if (error) throw error;
   if (!consent) return "skipped";

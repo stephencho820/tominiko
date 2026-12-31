@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { instagramIcon, instagramUrl } from "@/lib/instagram";
 import { CouponCapture } from "@/components/CouponCapture";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -65,6 +67,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <a href={BUSINESS_INFO.contactUrl} target="_blank" rel="noopener noreferrer">카카오톡으로 문의하기 ↗</a>
             <a href={`mailto:${BUSINESS_INFO.email}`}>{BUSINESS_INFO.email}</a>
             <a href={`tel:${BUSINESS_INFO.contactPhone.replace(/-/g, "")}`}>전화 문의 · {BUSINESS_INFO.contactPhone}</a>
+            <div>
+              <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Casa di Stefano 인스타그램 (새 창)" className="inline-flex size-10 -ml-2.5 items-center justify-center opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100">
+                <Image src={instagramIcon} width={18} height={18} alt="" unoptimized />
+              </a>
+            </div>
             <p className="site-footer-prelaunch">사업자등록정보 · 통신판매업 신고정보는 정식 오픈 전에 업데이트됩니다.</p>
           </div>
           <nav className="site-footer-policy" aria-label="운영 정책">

@@ -1,3 +1,4 @@
+import { instagramEmailFooter } from "@/lib/instagram";
 import { shopCategory } from "@/lib/shop-tags";
 import { grindLabel, COFFEE_BAG_SIZES } from "@/lib/product-contract";
 import tls from "node:tls";
@@ -322,7 +323,7 @@ ${details.map(([key,value],i) => {
   return '<tr><td style="' + style + '">' + escapeHtml(key) + '</td><td align="right" style="' + style + ';padding-left:10px;white-space:nowrap">' + escapeHtml(value) + '</td></tr>';
 }).join("")}</table>
 <div style="text-align:center;margin:22px 0 6px"><a href="${chat}" style="display:inline-block;background:#535f42;color:#fffdf6;text-decoration:none;padding:14px 30px;border-radius:4px;font:14px Arial,sans-serif">카카오톡으로 문의하기</a></div>
-</td></tr></table></td></tr></table></body></html>`;
+${instagramEmailFooter}</td></tr></table></td></tr></table></body></html>`;
     await sendGmail([email], "[Casa di Stefano] 주문이 접수되었습니다", body.join("\n\n"), html);
   } catch {
     console.error("Customer order email failed");
