@@ -10,10 +10,14 @@ body > .sr-only { position: absolute; z-index: auto; }
 body:has(> .site-header) { padding-top: var(--store-header-height); }
 body:has(> .home-chrome) { padding-top: 0; }
 .site-header { border-bottom: 0; }
-.home-chrome .site-header { background: linear-gradient(180deg,rgba(var(--nav-forest),.78),rgba(var(--nav-forest),.60)) !important; }
+.home-chrome .site-header { background: #30433c !important; }
 .home-chrome > .home-page { margin: 0; padding: 0; }
 .home-chrome > .home-page, .home-chrome .home-visual-hero { width: 100%; }
-.site-shell:has(> .shop-page-new), .site-shell:has(> .product-detail) { background: var(--paper); }
+.site-shell:has(> .shop-page-new), .site-shell:has(> .product-detail) {
+  margin-top: 0;
+  border-top: 0;
+  background: var(--paper);
+}
 .site-shell > :is(.shop-page-new,.product-detail) { animation: none; }
 
 /* Keep support actions anchored to the viewport on every storefront route. */
