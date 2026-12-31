@@ -7,7 +7,7 @@ import { BUSINESS_INFO } from "@/lib/site";
 import { ChristmasWrappingPopup } from "@/components/ChristmasWrappingPopup";
 import { Header } from "@/components/Header";
 
-const supportButton = "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-[90] inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#0c221a] px-4 text-xs font-semibold shadow-lg hover:bg-[#204637] focus-visible:outline-white";
+const supportButton = "storefront-support fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-[90] inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#0c221a] px-4 text-xs font-semibold shadow-lg hover:bg-[#204637] focus-visible:outline-white";
 const supportText = { color: "#faf4e8" };
 
 export function SiteChrome(props: { children: React.ReactNode; footer: React.ReactNode }) {
@@ -40,14 +40,14 @@ function ChromeContent({ children, footer }: { children: React.ReactNode; footer
       target="_blank"
       rel="noopener noreferrer"
       style={supportText}
-      className={`${supportButton} right-4`}
+      className={`${supportButton} storefront-support--chat right-4`}
     >
       <MessageCircle size={17} aria-hidden="true" />
       카카오톡 문의
     </a>
   );
   if (pathname === "/") {
-    return <><ChristmasWrappingPopup key="christmas" /><div className="home-chrome"><Header />{children}<Link href="/faq" style={supportText} className={`${supportButton} left-4`}><CircleHelp size={17} aria-hidden="true" />자주 묻는 질문</Link>{chat}</div></>;
+    return <><ChristmasWrappingPopup key="christmas" /><div className="home-chrome"><Header />{children}<Link href="/faq" style={supportText} className={`${supportButton} storefront-support--faq left-4`}><CircleHelp size={17} aria-hidden="true" />자주 묻는 질문</Link>{chat}</div></>;
   }
   return <><ChristmasWrappingPopup key="christmas" /><Header /><div className="site-shell">{children}</div>{footer}{chat}</>;
 }
