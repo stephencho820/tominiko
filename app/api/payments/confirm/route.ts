@@ -1,5 +1,6 @@
+import { notifyCustomerOfOrder } from "@/lib/order-notifications";
 import { validateVariants } from "@/lib/product-contract";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { tokenMatches } from "@/lib/order-access";
 import { cancelPayment, confirmPayment, getPayment, isConfirmedPayment } from "@/services/payment";
@@ -85,6 +86,7 @@ export async function POST(request: Request) {
     p_order_id: order.id, p_payment_key: payment.paymentKey, p_amount: payment.totalAmount,
     p_method: payment.method ?? null, p_approved_at: payment.approvedAt ?? new Date().toISOString(),
   });
+  if (!error && result === "paid") after(() => notifyCustomerOfOrder(String(order.id)));
   if (error || !["paid", "already_paid"].includes(result)) {
     // Payment succeeded at Toss but inventory could not be committed. Compensate immediately.
     try { await cancelPayment(payment.paymentKey, "재고 부족으로 인한 자동 취소"); }
