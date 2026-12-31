@@ -141,6 +141,7 @@ export default async function Account() {
 
     <nav className="mycasa-actions" aria-label="계정 바로가기">
       <Link href="/account/orders">주문 내역 ↗</Link>
+      <Link href="/account/mail">편지 · 쿠폰 수신 설정 ↗</Link>
       <Link href="/account/subscriptions">구독 관리 ↗</Link>
       <Link href="/tasting-room/order/history">테이스팅룸 주문 ↗</Link>
       <Link href="/shop">SHOP ↗</Link>

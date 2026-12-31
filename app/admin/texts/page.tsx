@@ -1,3 +1,5 @@
+import { MailQueue } from "@/components/MailQueue";
+export const maxDuration = 300;
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -19,6 +21,7 @@ export default async function AdminTextsPage() {
           <Link className="admin-text-link self-center" href="/texts">공개 글 목록</Link>
         </div>
       </div>
+      <MailQueue topic="letter" />
       {error ? <p role="alert">글 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p> : (
         <ul className="admin-order-list">
           {data.length === 0 && <li className="admin-empty">작성한 글이 없습니다.</li>}

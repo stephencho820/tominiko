@@ -7,7 +7,7 @@ import { ImageUpload } from "@/components/ImageUpload";
 import { TextPostBody } from "@/components/TextPostBody";
 import { saveText } from "./actions";
 
-export function TextEditor({ post }: { post: TextPost | null }) {
+export function TextEditor({ post, first }: { post: TextPost | null; first: boolean }) {
   const [title, setTitle] = useState(post?.title ?? "");
   const [summary, setSummary] = useState(post?.summary ?? "");
   const [body, setBody] = useState(post?.body ?? "");
@@ -75,6 +75,10 @@ export function TextEditor({ post }: { post: TextPost | null }) {
             <option value="published">공개</option>
           </select>
         </label>
+        {first ? <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="mail" defaultChecked={post ? !!(post as TextPost & {casa_send?:boolean}).casa_send : true} />
+          처음 공개할 때 스테파노의 편지 구독자에게 이메일 보내기
+        </label> : <p className="admin-muted">이미 공개한 글은 수정하거나 다시 공개해도 메일이 발송되지 않습니다.</p>}
         {error && <p className="text-red-800" role="alert">{error}</p>}
         <div className="flex flex-wrap items-center gap-4">
           <button className="admin-primary-button" type="submit" disabled={uploading}>{pending ? "저장 중…" : uploading ? "사진 업로드 중…" : "저장"}</button>

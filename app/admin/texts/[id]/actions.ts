@@ -1,5 +1,6 @@
 "use server";
 
+import { scheduleCasaMail } from "@/lib/casa-mail";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -35,7 +36,7 @@ export async function saveText(
   }
 
   const values = {
-    title, summary, body,
+    title, summary, body, casa_send: form.has("mail"),
     published_at: publish === "published" ? (publishedAt ?? now) : null,
     updated_at: now,
   };
@@ -46,6 +47,7 @@ export async function saveText(
   if (error) return "글을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
   if (!data) return "다른 곳에서 글이 변경되었습니다. 입력한 내용을 복사한 뒤 글을 다시 열어 주세요.";
 
+  if (publish === "published" && !publishedAt && form.has("mail")) scheduleCasaMail();
   revalidatePath("/admin/texts");
   revalidatePath("/texts");
   revalidatePath(`/texts/${data.id}`);
