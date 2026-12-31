@@ -1,0 +1,40 @@
+.casa-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2147483646;
+  height: 2px;
+  pointer-events: none;
+  background: #938454;
+  box-shadow: 0 0 2px #fff9;
+  transform-origin: left;
+  opacity: 0;
+  transition: opacity 140ms ease-out 80ms;
+}
+.casa-progress[data-loading="true"] {
+  opacity: 1;
+  transition: none;
+  animation: casa-advance 7s cubic-bezier(.07,.76,.16,1) forwards;
+}
+@keyframes casa-advance {
+  from { transform: scaleX(.12); }
+  to { transform: scaleX(.94); }
+}
+.site-header :is(a,button) { touch-action: manipulation; }
+.site-header :is(a,button):active { opacity: .58; }
+.site-header .nav-link > span { position: relative; }
+.site-header .nav-link > span::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -5px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 160ms ease-out;
+}
+.site-header .nav-link:is(:active,[aria-current="page"]) > span::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  .casa-progress, .casa-progress[data-loading="true"], .site-header .nav-link > span::after {
+    animation: none;
+    transition: none;
+  }
+}

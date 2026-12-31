@@ -1,7 +1,7 @@
 "use client";
 
 import { COFFEE_BAG_FLAVORS, grindLabel, isCoffeeBagFlavor, type CoffeeBagFlavor } from "@/lib/product-contract";
-import Link from "next/link";
+import { StoreLink as Link } from "./StoreNavigation";
 import { Grid2X2, List, Rows3, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "./CartProvider";
@@ -29,7 +29,7 @@ function productHoverLabel(product: Product): { label: string; color: string } {
   return { label: product.origin?.toUpperCase() || product.name.toUpperCase(), color: "#807362" };
 }
 
-function CatalogCard({ product, view }: { product: Product; view: View }) {
+function CatalogCard({ product, view, eager }: { product: Product; view: View; eager: boolean }) {
   const { addToCart } = useCart();
   const variants = useMemo(() => productVariants(product), [product]);
   const sizes = [...new Set(variants.map((item) => item.size))];
@@ -73,7 +73,7 @@ function CatalogCard({ product, view }: { product: Product; view: View }) {
   };
   return <article className={`catalog-card catalog-card--${view}`}>
     <Link href={`/shop/${product.slug}`} className={`catalog-card-image${imageRevealed ? " catalog-card-image--revealed" : ""}${conceptImage ? " catalog-card-image--with-concept" : ""}`} onClick={handleImageClick} onBlur={() => setImageRevealed(false)} aria-label={`${product.name}${hoverNotes ? ` — ${hoverNotes}` : ""} — 상품 상세 보기`}>
-      <img className="catalog-primary-photo" src={primaryImage} alt={product.name} />
+      <img className="catalog-primary-photo" decoding="async" loading={eager ? "eager" : "lazy"} src={primaryImage} alt={product.name} />
       {conceptImage && <img className="catalog-concept-photo" src={conceptImage} alt={`${product.name} 콘셉트사진`} loading="lazy" />}
       {!conceptImage && <span className="catalog-image-reveal" style={{ backgroundColor: `${hover.color}B8` }} aria-hidden="true"><span className="catalog-reveal-content"><span className="catalog-reveal-origin">{hover.label}</span>{hoverNotes && <><span className="catalog-reveal-rule" /><span className="catalog-reveal-notes">{hoverNotes}</span></>}</span></span>}
     </Link>
@@ -138,7 +138,7 @@ export function ShopCatalog({ products }: { products: Product[] }) {
         <div className="view-controls" aria-label="보기 방식">{([["grid", Grid2X2], ["list", List], ["large", Rows3]] as const).map(([value, Icon]) => <button title={value} aria-label={`${value} view`} aria-pressed={view === value} type="button" key={value} onClick={() => setView(value)}><Icon size={17} /></button>)}</div>
       </div>
     </div>
-    <div className={`catalog-products catalog-products--${view}`}>{shown.map((product) => <CatalogCard key={product.id} product={product} view={view} />)}</div>
+    <div className={`catalog-products catalog-products--${view}`}>{shown.map((product, index) => <CatalogCard eager={index < 4} key={product.id} product={product} view={view} />)}</div>
     {!shown.length && <p className="shop-empty">현재 이 카테고리에 준비된 상품이 없습니다.</p>}
   </section>;
 }

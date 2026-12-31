@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StoreLink as Link, StoreNavigation } from "./StoreNavigation";
 import { usePathname } from "next/navigation";
 import { CircleHelp, MessageCircle } from "lucide-react";
 import { BUSINESS_INFO } from "@/lib/site";
@@ -10,7 +10,11 @@ import { Header } from "@/components/Header";
 const supportButton = "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-[90] inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#0c221a] px-4 text-xs font-semibold shadow-lg hover:bg-[#204637] focus-visible:outline-white";
 const supportText = { color: "#faf4e8" };
 
-export function SiteChrome({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
+export function SiteChrome(props: { children: React.ReactNode; footer: React.ReactNode }) {
+  return <StoreNavigation><ChromeContent {...props} /></StoreNavigation>;
+}
+
+function ChromeContent({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
   const pathname = usePathname();
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     // Admin has a standalone workspace, with no storefront header, footer or site-shell.
